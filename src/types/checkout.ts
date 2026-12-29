@@ -1,10 +1,10 @@
 export interface ShippingDetails {
   fullName: string;
-  addressLine1: string;
+  addressLine1?: string;
   addressLine2?: string;
-  city: string;
-  district: string;
-  postalCode: string;
+  city?: string;
+  district?: string;
+  postalCode?: string;
   instructions?: string;
   email?: string;
   phone: string;
@@ -15,25 +15,27 @@ export interface CheckoutItemInput {
   quantity: number;
 }
 
-export type PaymentMethodInput = 'cod' | 'bank_transfer' | 'payhere';
+export type PaymentMethodInput = 'cod';
 export type DeliveryMethodInput = 'delivery' | 'pickup';
 
 export interface CheckoutPayload {
   items: CheckoutItemInput[];
   deliveryMethod: DeliveryMethodInput;
   paymentMethod: PaymentMethodInput;
-  shippingDetails?: ShippingDetails;
+  shippingDetails: ShippingDetails;
+  /** The total the shopper saw. The server refuses the order if it has changed. */
+  expectedTotal: number;
 }
 
 export interface CheckoutSuccessData {
   orderId: string;
 }
 
-export interface InsufficientStockError {
-  success: false;
-  code: 'INSUFFICIENT_STOCK';
+export interface CheckoutErrorInfo {
   message: string;
-  affectedItems: string[];
+  code?: 'INSUFFICIENT_STOCK' | 'ITEMS_UNAVAILABLE' | 'PRICE_CHANGED';
+  affectedItems?: string[];
+  prices?: { productSlug: string; price: number }[];
 }
 
 export type OrderStatus = 'completed' | 'voided' | 'pending_payment' | 'processing' | 'shipped' | 'delivered' | 'cancelled';

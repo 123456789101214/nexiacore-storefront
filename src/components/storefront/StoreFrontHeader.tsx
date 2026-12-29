@@ -13,12 +13,10 @@ import {
   Moon, 
   MapPin, 
   SlidersHorizontal, 
-  ShieldCheck, 
-  ArrowRight,
   ChevronDown
 } from "lucide-react";
 import { useShop, useCategories } from "@/hooks/useStorefront";
-import { useCartStore } from "@/store/useCartStore";
+import { useCart } from "@/store/useCartStore";
 import { useCustomerSession } from "@/hooks/useCustomerAuth";
 import { CartDrawer } from "./CartDrawer";
 
@@ -33,7 +31,7 @@ export function StoreFrontHeader() {
   const { data: session } = useCustomerSession(shopSlug);
   
   const [mounted, setMounted] = useState(false);
-  const items = useCartStore((state) => state.items);
+  const { items } = useCart(shopSlug);
   const cartCount = items.reduce((acc, item) => acc + item.quantity, 0);
   
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
@@ -73,14 +71,18 @@ export function StoreFrontHeader() {
         {/* Topbar */}
         <div className="hidden sm:block bg-[#0b0d12] text-white text-[12px]">
           <div className="mx-auto flex min-h-[36px] w-[min(1240px,calc(100%-64px))] items-center justify-between lg:w-[min(1240px,calc(100%-80px))] xl:w-[min(1240px,calc(100%-112px))]">
-            <span>Complimentary delivery on orders over Rs. 15,000</span>
+            <span>Welcome to {shop?.name}</span>
             <div className="flex items-center gap-[12px] opacity-85">
-              <button className="flex items-center gap-1.5 font-bold transition-opacity hover:opacity-80">
-                Delivering to <strong className="text-white">Sri Lanka</strong> <ChevronRight className="h-3.5 w-3.5" />
-              </button>
-              <span className="opacity-35">•</span>
-              <Link href={`/${shopSlug}/about`} className="transition-opacity hover:opacity-75">
-                Concierge
+              {shop?.phone && (
+                <>
+                  <a href={`tel:${shop.phone}`} className="font-bold transition-opacity hover:opacity-80">
+                    Call us: {shop.phone}
+                  </a>
+                  <span className="opacity-35">•</span>
+                </>
+              )}
+              <Link href={`/${shopSlug}/orders/track`} className="transition-opacity hover:opacity-75">
+                Track your order
               </Link>
             </div>
           </div>
@@ -109,14 +111,12 @@ export function StoreFrontHeader() {
               <span className="flex h-[34px] w-[34px] items-center justify-center rounded-[10px] bg-[#0b0d12] text-[15px] text-white shadow-[inset_0_-1px_0_rgba(255,255,255,0.15)] transition-transform duration-200 ease-[cubic-bezier(0.2,0.8,0.2,1)] group-hover:scale-105">
                 {shopLoading ? "N" : (shop?.name.charAt(0).toUpperCase() || "N")}
               </span>
-              <span className="hidden sm:block mt-0.5">{shop?.name || "NEOLUX"}</span>
+              <span className="hidden sm:block mt-0.5">{shop?.name || "Store"}</span>
             </Link>
 
             {/* Desktop Links */}
             <nav aria-label="Primary" className="hidden lg:flex items-center gap-[24px] text-[14px] font-[900] text-[#0b0d12]">
-              <Link href={`/${shopSlug}/products`} className="transition-opacity hover:opacity-70">New arrivals</Link>
-              <Link href={`/${shopSlug}/products`} className="transition-opacity hover:opacity-70">Best sellers</Link>
-              <Link href={`/${shopSlug}/about`} className="transition-opacity hover:opacity-70">Journal</Link>
+              <Link href={`/${shopSlug}/products`} className="transition-opacity hover:opacity-70">All products</Link>
               <Link href={`/${shopSlug}/orders/track`} className="transition-opacity hover:opacity-70">Track Order</Link>
             </nav>
 
@@ -172,17 +172,6 @@ export function StoreFrontHeader() {
           </div>
         </div>
 
-        {/* Announcement Bar */}
-        <div className="bg-white border-b border-[#0b0d12]/[0.09]">
-          <div className="mx-auto flex min-h-[46px] w-[min(1240px,calc(100%-48px))] items-center gap-[12px] py-2 text-[12px] sm:w-[min(1240px,calc(100%-64px))] lg:w-[min(1240px,calc(100%-80px))] xl:w-[min(1240px,calc(100%-112px))]">
-            <span className="shrink-0 rounded-[7px] bg-[#1d8f66]/10 px-[8px] py-[5px] text-[10px] font-[900] tracking-[0.12em] text-[#1d8f66]">LIVE</span>
-            <span className="truncate leading-relaxed">48-hour studio drop · Selected items up to 30% off</span>
-            <Link href={`/${shopSlug}/products`} className="ml-auto flex shrink-0 items-center gap-1.5 font-[800] transition-opacity hover:opacity-70">
-              Explore <ArrowRight className="h-[14px] w-[14px]" />
-            </Link>
-          </div>
-        </div>
-
         {/* Commerce Bar (Categories & Shortcuts) */}
         <div className="hidden lg:block bg-white border-b border-[#0b0d12]/[0.09]">
           <div className="mx-auto flex min-h-[48px] w-[min(1240px,calc(100%-80px))] items-center gap-[24px] xl:w-[min(1240px,calc(100%-112px))]">
@@ -208,14 +197,6 @@ export function StoreFrontHeader() {
               </div>
             </div>
 
-            <nav aria-label="Marketplace shortcuts" className="flex items-center gap-[24px] text-[12px] font-[850] text-[#69707d]">
-              <Link href={`/${shopSlug}/products`} className="transition-colors hover:text-[#5a5cf6]">Flash deals</Link>
-              <Link href={`/${shopSlug}/products`} className="transition-colors hover:text-[#5a5cf6]">Top rated</Link>
-            </nav>
-
-            <span className="ml-auto flex items-center gap-[6px] text-[11px] font-[900] text-[#1d8f66]">
-              <ShieldCheck className="h-[16px] w-[16px]" strokeWidth={2.5} /> Buyer protected
-            </span>
           </div>
         </div>
 
@@ -252,7 +233,7 @@ export function StoreFrontHeader() {
 
             <nav className="mt-[32px] grid">
               <Link href={`/${shopSlug}/products`} className="flex items-center justify-between border-b border-[#0b0d12]/[0.09] py-[22px] sm:py-[24px] text-[22px] font-[900] tracking-[-0.03em] text-[#0b0d12]">
-                New arrivals <ChevronRight className="h-[20px] w-[20px]" strokeWidth={2.5} />
+                All products <ChevronRight className="h-[20px] w-[20px]" strokeWidth={2.5} />
               </Link>
               
               <div className="border-b border-[#0b0d12]/[0.09] py-[22px] sm:py-[24px]">
@@ -295,9 +276,6 @@ export function StoreFrontHeader() {
 
               <Link href={`/${shopSlug}/orders/track`} className="flex items-center justify-between border-b border-[#0b0d12]/[0.09] py-[22px] sm:py-[24px] text-[22px] font-[900] tracking-[-0.03em] text-[#0b0d12]">
                 Track Order <ChevronRight className="h-[20px] w-[20px]" strokeWidth={2.5} />
-              </Link>
-              <Link href={`/${shopSlug}/about`} className="flex items-center justify-between border-b border-[#0b0d12]/[0.09] py-[22px] sm:py-[24px] text-[22px] font-[900] tracking-[-0.03em] text-[#0b0d12]">
-                Journal <ChevronRight className="h-[20px] w-[20px]" strokeWidth={2.5} />
               </Link>
             </nav>
 

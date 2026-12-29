@@ -3,13 +3,14 @@ import { useRef, useState, useEffect } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
-import { ArrowRight, Phone, MapPin, Truck, Banknote, Building, Sparkles, Layers, LayoutGrid, ShoppingBag } from "lucide-react";
+import { ArrowRight, Phone, MapPin, Truck, Banknote, Sparkles, Layers, LayoutGrid, ShoppingBag } from "lucide-react";
 import { useShop, useCategories, useProducts } from "@/hooks/useStorefront";
 
 import { ProductCard } from "@/components/storefront/ProductCard"; // FIX 7
 import { CategoryTile } from "@/components/storefront/CategoryTile"; // FIX 7
 import { ProductCardSkeleton } from "@/components/storefront/ProductCardSkeleton";
-import type { Product } from "@/types/storefront";
+import { useCart } from "@/store/useCartStore";
+import { describeDelivery } from "@/lib/shop";
 
 export default function StorefrontHomePage() {
   const params = useParams();
@@ -19,12 +20,8 @@ export default function StorefrontHomePage() {
   const { data: categories, isLoading: categoriesLoading } = useCategories(shopSlug);
   const { data: productsData, isLoading: productsLoading } = useProducts(shopSlug, { limit: 4 });
 
-  const [mounted, setMounted] = useState(false);
-
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
+  const { addItem } = useCart(shopSlug);
+  const [isAdded, setIsAdded] = useState(false);
 
   // ─── Refs ────────────────────────────────────────────────────────
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -144,7 +141,8 @@ export default function StorefrontHomePage() {
 
   // Prioritize products with active discounts, fallback to regular products
   const discountedProducts = allProducts.filter((p) => p.discount?.isActive);
-  const displayProducts = discountedProducts.length >= 3
+  const hasOffers = discountedProducts.length >= 3;
+  const displayProducts = hasOffers
     ? discountedProducts.slice(0, 3)
     : allProducts.slice(0, 3);
 
@@ -157,6 +155,19 @@ export default function StorefrontHomePage() {
   const sideDeal1 = displayProducts[1];
   const sideDeal2 = displayProducts[2];
   const currency = shop?.currency || "Rs.";
+
+  const addMainDeal = () => {
+    addItem({
+      productSlug: mainDeal.slug,
+      name: mainDeal.name,
+      price: mainDeal.discount?.isActive ? mainDeal.discount.discountedPrice : mainDeal.price,
+      quantity: 1,
+      image: mainDeal.image,
+      unit: mainDeal.unit,
+    });
+    setIsAdded(true);
+    setTimeout(() => setIsAdded(false), 1500);
+  };
 
   return (
     <main className="flex-1">
@@ -180,13 +191,13 @@ export default function StorefrontHomePage() {
               </span>
 
               <h1 className="text-[2.5rem] sm:text-5xl lg:text-[4.5rem] font-black leading-[0.94] tracking-[-0.06em] text-[#0b0d12] mb-5">
-                Discover products<br className="hidden sm:block" />
+                Discover products{' '}<br className="hidden sm:block" />
                 that <em className="not-italic text-[#5a5cf6]">elevate</em> your <br className="hidden sm:block" />
                 everyday.
               </h1>
 
               <p className="text-base lg:text-[16px] text-[#4f5663] max-w-[420px] mb-8 leading-relaxed">
-                Shop our complete catalog, carefully curated and delivered directly to your door with zero hassle.
+                Order online, then choose delivery or collect from the store.
               </p>
 
               <div className="flex flex-wrap items-center gap-3">
@@ -204,17 +215,6 @@ export default function StorefrontHomePage() {
                 </Link>
               </div>
 
-              {/* Meta metrics */}
-              <div className="flex flex-wrap gap-8 lg:gap-10 mt-10 lg:mt-12">
-                <div className="flex flex-col gap-0.5">
-                  <span className="text-lg lg:text-[20px] font-black text-[#0b0d12] tracking-tight">4.9/5</span>
-                  <span className="text-[11px] font-semibold text-[#69707d] tracking-wide">Community rating</span>
-                </div>
-                <div className="flex flex-col gap-0.5">
-                  <span className="text-lg lg:text-[20px] font-black text-[#0b0d12] tracking-tight">48h</span>
-                  <span className="text-[11px] font-semibold text-[#69707d] tracking-wide">Dispatch on stocked items</span>
-                </div>
-              </div>
             </div>
 
             {/* Universal Abstract Visuals (Replaces Phone/Audio) */}
@@ -259,7 +259,7 @@ export default function StorefrontHomePage() {
                   Featured
                 </span>
                 <h2 className="text-[28px] lg:text-[32px] font-black leading-[1] tracking-[-0.045em] mb-4">
-                  Curated quality.<br />Built to last.
+                  See what&apos;s<br />in store.
                 </h2>
                 <Link
                   href={`/${shopSlug}/products`}
@@ -405,34 +405,13 @@ export default function StorefrontHomePage() {
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10">
             <div>
               <span className="inline-flex items-center gap-2 text-[11px] font-extrabold tracking-[0.15em] uppercase text-slate-500 mb-3">
-                Limited-time edit
+                {hasOffers ? "Special prices" : "Our products"}
               </span>
               <h2 className="text-3xl md:text-4xl lg:text-5xl font-extrabold tracking-tight leading-none text-slate-950">
-                Flash deals, without the flash-sale chaos.
+                {hasOffers ? "On offer now." : "A few things to start with."}
               </h2>
             </div>
 
-            {/* Countdown Timer (Static layout, hydrating safely) */}
-            <div
-              className="flex items-center gap-3 px-5 py-2.5 border border-slate-200/80 bg-white rounded-[20px] shadow-sm shrink-0 transition-opacity duration-500"
-              style={{ opacity: mounted ? 1 : 0 }}
-              aria-label="Deal countdown"
-            >
-              <div className="flex flex-col items-center justify-center min-w-[36px]">
-                <span className="text-xl md:text-2xl font-black leading-none text-slate-900">18</span>
-                <span className="text-[9px] font-extrabold text-slate-400 uppercase tracking-widest mt-1">Hrs</span>
-              </div>
-              <span className="text-slate-300 font-black text-lg -translate-y-2">:</span>
-              <div className="flex flex-col items-center justify-center min-w-[36px]">
-                <span className="text-xl md:text-2xl font-black leading-none text-slate-900">05</span>
-                <span className="text-[9px] font-extrabold text-slate-400 uppercase tracking-widest mt-1">Min</span>
-              </div>
-              <span className="text-slate-300 font-black text-lg -translate-y-2">:</span>
-              <div className="flex flex-col items-center justify-center min-w-[36px]">
-                <span className="text-xl md:text-2xl font-black leading-none text-slate-900">24</span>
-                <span className="text-[9px] font-extrabold text-slate-400 uppercase tracking-widest mt-1">Sec</span>
-              </div>
-            </div>
           </div>
 
           {/* Deals Grid */}
@@ -489,10 +468,11 @@ export default function StorefrontHomePage() {
                   </div>
 
                   <button
+                    onClick={addMainDeal}
                     disabled={mainDeal.stock <= 0}
                     className="bg-white hover:bg-slate-100 disabled:opacity-50 disabled:hover:bg-white text-slate-950 px-6 py-4 rounded-full font-extrabold text-sm inline-flex items-center gap-2.5 transition-transform hover:-translate-y-1 shadow-xl shadow-white/5"
                   >
-                    {mainDeal.stock <= 0 ? "Out of stock" : "Add to bag"}
+                    {mainDeal.stock <= 0 ? "Out of stock" : isAdded ? "Added" : "Add to bag"}
                     <ShoppingBag strokeWidth={2.5} className="w-4 h-4" />
                   </button>
                 </div>
@@ -618,7 +598,7 @@ export default function StorefrontHomePage() {
               <ul className="space-y-3 text-sm text-gray-600">
                 <li className="flex items-start gap-2">
                   <Truck className="h-4 w-4 mt-0.5 shrink-0" />
-                  <span>Islandwide delivery<br />2–4 working days</span>
+                  <span>{describeDelivery(shop)}<br />Store pickup available</span>
                 </li>
               </ul>
             </div>
@@ -633,13 +613,9 @@ export default function StorefrontHomePage() {
             </div>
             <div>
               <h4 className="font-semibold text-gray-900 mb-4">We Accept</h4>
-              {/* Fix 6: Updated payment method badges with real options */}
               <div className="flex gap-2">
                 <div className="flex items-center gap-1.5 h-8 px-2.5 rounded border border-gray-200 bg-white text-[11px] font-bold text-gray-700 shadow-sm">
-                  <Banknote className="h-3.5 w-3.5 text-gray-400" /> COD
-                </div>
-                <div className="flex items-center gap-1.5 h-8 px-2.5 rounded border border-gray-200 bg-white text-[11px] font-bold text-gray-700 shadow-sm">
-                  <Building className="h-3.5 w-3.5 text-gray-400" /> Bank Transfer
+                  <Banknote className="h-3.5 w-3.5 text-gray-400" /> Cash
                 </div>
               </div>
             </div>

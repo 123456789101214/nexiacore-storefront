@@ -1,12 +1,13 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiClient, ApiError } from "@/lib/api/client";
 import { storefrontKeys } from "./useStorefront";
-import type { CheckoutPayload, CheckoutSuccessData, InsufficientStockError } from "@/types/checkout";
+import type { CheckoutPayload, CheckoutSuccessData } from "@/types/checkout";
 
 export function useCheckoutMutation(shopSlug: string) {
   const queryClient = useQueryClient();
 
   return useMutation<CheckoutSuccessData, ApiError, CheckoutPayload>({
+    networkMode: "always", // offline: show an error now, do not wait and send the order later
     mutationFn: async (payload) => {
       const res = await apiClient.post<{ success: boolean; data: CheckoutSuccessData }>(
         `/api/storefront/${shopSlug}/orders`,

@@ -3,6 +3,7 @@
 
 import Image from "next/image";
 import { Trash2, Plus, Minus, AlertCircle } from "lucide-react";
+import { MAX_QUANTITY } from "@/store/useCartStore";
 
 export interface CartItem {
   productSlug: string;
@@ -17,7 +18,8 @@ export interface CartLineItemProps {
   onUpdateQuantity?: (productSlug: string, quantity: number) => void;
   onRemove?: (productSlug: string) => void;
   readonly?: boolean;
-  stockError?: boolean;
+  /** Shown under the item, with the item marked in red */
+  errorMessage?: string;
 }
 
 export function CartLineItem({
@@ -25,8 +27,10 @@ export function CartLineItem({
   onUpdateQuantity,
   onRemove,
   readonly = false,
-  stockError = false,
+  errorMessage,
 }: CartLineItemProps) {
+  const stockError = Boolean(errorMessage);
+
   return (
     <div
       className={`flex flex-col py-4 border-b border-gray-100 last:border-0 ${
@@ -104,6 +108,7 @@ export function CartLineItem({
                   }
                   className="flex h-7 w-7 items-center justify-center text-gray-500 hover:text-gray-900 transition-colors rounded-l-full disabled:opacity-50"
                   disabled={item.quantity <= 1}
+                  aria-label="Reduce quantity"
                 >
                   <Minus className="h-3 w-3" />
                 </button>
@@ -117,7 +122,9 @@ export function CartLineItem({
                       item.quantity + 1
                     )
                   }
-                  className="flex h-7 w-7 items-center justify-center text-gray-500 hover:text-gray-900 transition-colors rounded-r-full"
+                  className="flex h-7 w-7 items-center justify-center text-gray-500 hover:text-gray-900 transition-colors rounded-r-full disabled:opacity-50"
+                  disabled={item.quantity >= MAX_QUANTITY}
+                  aria-label="Increase quantity"
                 >
                   <Plus className="h-3 w-3" />
                 </button>
@@ -131,10 +138,7 @@ export function CartLineItem({
       {stockError && (
         <div className="mt-3 flex items-start gap-2 text-xs text-red-600 bg-red-100/50 p-2 rounded">
           <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
-          <p>
-            This item does not have enough stock to fulfill your requested
-            quantity. Please reduce the quantity or remove it.
-          </p>
+          <p>{errorMessage}</p>
         </div>
       )}
     </div>

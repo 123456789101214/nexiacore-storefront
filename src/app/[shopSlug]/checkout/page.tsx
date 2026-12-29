@@ -4,16 +4,17 @@ import { useState, useEffect } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { useQueryClient } from "@tanstack/react-query";
-import { Lock, CreditCard, Banknote, Building, Truck, Store, AlertTriangle } from "lucide-react";
-import { useCartStore } from "@/store/useCartStore";
+import { Lock, Banknote, Truck, Store, AlertTriangle } from "lucide-react";
+import { readSavedCart, useCart } from "@/store/useCartStore";
 import { useCheckoutMutation } from "@/hooks/useCheckout";
 import { orderKeys } from "@/hooks/useOrderTracking";
 import { useCustomerSession } from "@/hooks/useCustomerAuth";
-import { useShop } from "@/hooks/useStorefront";
+import { storefrontKeys, useShop } from "@/hooks/useStorefront";
 import { CartLineItem } from "@/components/storefront/CartLineItem";
-import { ApiError } from "@/lib/api/client";
-import type { DeliveryMethodInput, PaymentMethodInput, ShippingDetails } from "@/types/checkout";
-import type { Shop } from "@/types/storefront";
+import { getDeliveryFee } from "@/lib/shop";
+import type { CheckoutErrorInfo, CheckoutPayload, DeliveryMethodInput, ShippingDetails } from "@/types/checkout";
+
+type FormDetails = Required<ShippingDetails>;
 
 export default function CheckoutPage() {
   const params = useParams();
@@ -23,20 +24,18 @@ export default function CheckoutPage() {
   // 💡 Pull shop data to retrieve dynamic delivery fee
   const { data: shop } = useShop(shopSlug);
 
-  const { items, clearCart, updateQuantity, removeItem } = useCartStore();
-  const { data: isSessionActive } = useCustomerSession(shopSlug);
+  const { items, clearCart, updateQuantity, updatePrices, removeItem } = useCart(shopSlug);
+  const { data: session } = useCustomerSession(shopSlug);
   const checkoutMutation = useCheckoutMutation(shopSlug);
   const queryClient = useQueryClient();
 
   const [mounted, setMounted] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
   const [deliveryMethod, setDeliveryMethod] = useState<DeliveryMethodInput>("delivery");
-  const [paymentMethod, setPaymentMethod] = useState<PaymentMethodInput>("cod");
-  
-  const [affectedItems, setAffectedItems] = useState<string[]>([]);
+  const [itemErrors, setItemErrors] = useState<Record<string, string>>({});
   const [generalError, setGeneralError] = useState<string | null>(null);
 
-  const [shippingDetails, setShippingDetails] = useState<ShippingDetails>({
+  const [shippingDetails, setShippingDetails] = useState<FormDetails>({
     email: "",
     phone: "",
     fullName: "",
@@ -50,10 +49,19 @@ export default function CheckoutPage() {
 
   useEffect(() => {
     setMounted(true);
-    if (items.length === 0 && !isSuccess) {
+    // Read the saved cart: right after a reload, "items" is still empty for a moment
+    if (readSavedCart(shopSlug).length === 0 && !isSuccess) {
       router.push(`/${shopSlug}/products`);
     }
   }, [items.length, router, shopSlug, isSuccess]);
+
+  // A signed-in shopper should not have to type the email again
+  useEffect(() => {
+    if (session?.email) setShippingDetails((prev) => (prev.email ? prev : { ...prev, email: session.email }));
+  }, [session?.email]);
+
+  const clearItemError = (productSlug: string) =>
+    setItemErrors(({ [productSlug]: _fixed, ...others }) => others);
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     const { name, value } = e.target;
@@ -62,26 +70,17 @@ export default function CheckoutPage() {
 
   const handleCheckoutSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    setAffectedItems([]);
+    setItemErrors({});
     setGeneralError(null);
 
-    const payload = {
+    const { fullName, phone, email } = shippingDetails;
+    const payload: CheckoutPayload = {
       items: items.map(i => ({ productSlug: i.productSlug, quantity: i.quantity })),
       deliveryMethod,
-      paymentMethod,
-      ...((deliveryMethod === "delivery" || !isSessionActive) && { 
-        shippingDetails: {
-          fullName: shippingDetails.fullName || "Guest Customer",
-          addressLine1: shippingDetails.addressLine1 || "Store Pickup",
-          addressLine2: shippingDetails.addressLine2,
-          city: shippingDetails.city || "N/A",
-          district: shippingDetails.district || "N/A",
-          postalCode: shippingDetails.postalCode || "00000",
-          phone: shippingDetails.phone,
-          email: shippingDetails.email,
-          instructions: shippingDetails.instructions,
-        }
-      }),
+      paymentMethod: "cod",
+      // Only what this order needs: no address for a pickup
+      shippingDetails: deliveryMethod === "delivery" ? shippingDetails : { fullName, phone, email },
+      expectedTotal: total,
     };
 
     checkoutMutation.mutate(payload, {
@@ -94,14 +93,24 @@ export default function CheckoutPage() {
         router.push(`/${shopSlug}/orders/${data.orderId}/track`);
       },
       onError: (error) => {
-        const apiErr = error as ApiError;
-        const info = apiErr.info as any;
-        
+        const info = error.info as CheckoutErrorInfo | undefined;
+        const markItems = (message: string) =>
+          setItemErrors(Object.fromEntries((info?.affectedItems ?? []).map((slug) => [slug, message])));
+
         if (info?.code === "INSUFFICIENT_STOCK") {
-          setAffectedItems(info.affectedItems || []);
-          setGeneralError("Some items in your cart are out of stock. Please review the highlighted items below.");
+          markItems("The store does not have this many. Please reduce the quantity or remove it.");
+          setGeneralError("Some items do not have enough stock. Please check the items marked in red.");
+        } else if (info?.code === "ITEMS_UNAVAILABLE") {
+          markItems("This item is no longer sold. Please remove it.");
+          setGeneralError(info.message);
+        } else if (info?.code === "PRICE_CHANGED") {
+          updatePrices(info.prices ?? []);
+          queryClient.invalidateQueries({ queryKey: storefrontKeys.shop(shopSlug) }); // the delivery fee may be new
+          setGeneralError(info.message);
+        } else if (error.status === 0) {
+          setGeneralError("We could not reach the store. Please check your internet connection and try again.");
         } else {
-          setGeneralError(apiErr.message || "Failed to process checkout. Please try again.");
+          setGeneralError(error.message || "We could not place your order. Please try again.");
         }
       }
     });
@@ -109,12 +118,8 @@ export default function CheckoutPage() {
 
   const subtotal = items.reduce((acc, item) => acc + (item.price * item.quantity), 0);
   
-  // 💡 Safe type extension since types/storefront.ts is strictly locked and cannot be modified.
-  const extendedShop = shop as (Shop & { deliveryFee?: number }) | undefined;
-  const dynamicDeliveryFee = extendedShop?.deliveryFee || 0;
-  
   // Apply fee ONLY if method is delivery
-  const deliveryFee = deliveryMethod === "delivery" ? dynamicDeliveryFee : 0;
+  const deliveryFee = deliveryMethod === "delivery" ? getDeliveryFee(shop) : 0;
   const total = subtotal + deliveryFee;
 
   if (!mounted || (items.length === 0 && !isSuccess)) return null;
@@ -146,8 +151,12 @@ export default function CheckoutPage() {
             <section>
               <h2 className="text-xl font-bold text-gray-900 mb-4">Contact information</h2>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="sm:col-span-2">
+                  <label htmlFor="fullName" className="block text-sm font-medium text-gray-700 mb-1">Full name <span className="text-red-500">*</span></label>
+                  <input id="fullName" type="text" name="fullName" autoComplete="name" required maxLength={100} value={shippingDetails.fullName} onChange={handleInputChange} className="w-full rounded-lg border border-gray-300 p-3 text-sm focus:border-blue-600 focus:ring-1 focus:ring-blue-600 outline-none transition-colors" />
+                </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Email address {isSessionActive ? "" : "(optional)"}</label>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Email address (optional)</label>
                   <input type="email" name="email" value={shippingDetails.email} onChange={handleInputChange} className="w-full rounded-lg border border-gray-300 p-3 text-sm focus:border-blue-600 focus:ring-1 focus:ring-blue-600 outline-none transition-colors" />
                 </div>
                 <div>
@@ -188,10 +197,6 @@ export default function CheckoutPage() {
               <section className="animate-in fade-in slide-in-from-top-4 duration-300">
                 <h2 className="text-xl font-bold text-gray-900 mb-4">Delivery address</h2>
                 <div className="space-y-4">
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">Full name <span className="text-red-500">*</span></label>
-                    <input type="text" name="fullName" required value={shippingDetails.fullName} onChange={handleInputChange} className="w-full rounded-lg border border-gray-300 p-3 text-sm focus:border-blue-600 focus:ring-1 focus:ring-blue-600 outline-none" />
-                  </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                       <label className="block text-sm font-medium text-gray-700 mb-1">Address line 1 <span className="text-red-500">*</span></label>
@@ -242,29 +247,20 @@ export default function CheckoutPage() {
                   </div>
                 </label>
 
-                <label className={`relative flex cursor-pointer rounded-lg border p-4 shadow-sm transition-colors ${paymentMethod === "cod" ? "border-blue-600 bg-blue-50/50 ring-1 ring-blue-600" : "border-gray-200 bg-white hover:border-gray-300"}`}>
-                  <input type="radio" name="paymentMethod" value="cod" checked={paymentMethod === "cod"} onChange={() => setPaymentMethod("cod")} className="sr-only" />
+                <div className="relative flex rounded-lg border border-blue-600 bg-blue-50/50 p-4 shadow-sm ring-1 ring-blue-600">
                   <div className="flex items-start gap-3 w-full">
-                    <div className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border ${paymentMethod === "cod" ? "border-blue-600 border-[6px]" : "border-gray-300"}`} />
+                    <div className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-blue-600 border-[6px]" />
                     <div>
-                      <span className={`font-semibold ${paymentMethod === "cod" ? "text-blue-900" : "text-gray-900"}`}>Cash on delivery</span>
-                      <p className={`mt-1 text-sm ${paymentMethod === "cod" ? "text-blue-700/80" : "text-gray-500"}`}>Pay in cash when your order is delivered.</p>
+                      <span className="font-semibold text-blue-900">
+                        {deliveryMethod === "pickup" ? "Cash at the store" : "Cash on delivery"}
+                      </span>
+                      <p className="mt-1 text-sm text-blue-700/80">
+                        {deliveryMethod === "pickup" ? "Pay in cash when you collect your order." : "Pay in cash when your order is delivered."}
+                      </p>
                     </div>
                     <Banknote className="ml-auto h-6 w-6 text-gray-400" />
                   </div>
-                </label>
-
-                <label className={`relative flex cursor-pointer rounded-lg border p-4 shadow-sm transition-colors ${paymentMethod === "bank_transfer" ? "border-blue-600 bg-blue-50/50 ring-1 ring-blue-600" : "border-gray-200 bg-white hover:border-gray-300"}`}>
-                  <input type="radio" name="paymentMethod" value="bank_transfer" checked={paymentMethod === "bank_transfer"} onChange={() => setPaymentMethod("bank_transfer")} className="sr-only" />
-                  <div className="flex items-start gap-3 w-full">
-                    <div className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border ${paymentMethod === "bank_transfer" ? "border-blue-600 border-[6px]" : "border-gray-300"}`} />
-                    <div>
-                      <span className={`font-semibold ${paymentMethod === "bank_transfer" ? "text-blue-900" : "text-gray-900"}`}>Bank transfer</span>
-                      <p className={`mt-1 text-sm ${paymentMethod === "bank_transfer" ? "text-blue-700/80" : "text-gray-500"}`}>Transfer directly to our account. Order processes after confirmation.</p>
-                    </div>
-                    <Building className="ml-auto h-6 w-6 text-gray-400" />
-                  </div>
-                </label>
+                </div>
               </div>
             </section>
             
@@ -294,9 +290,9 @@ export default function CheckoutPage() {
                   key={item.productSlug} 
                   item={item}
                   readonly={false}
-                  onUpdateQuantity={updateQuantity}
-                  onRemove={removeItem}
-                  stockError={affectedItems.includes(item.productSlug)}
+                  onUpdateQuantity={(slug, quantity) => { clearItemError(slug); updateQuantity(slug, quantity); }}
+                  onRemove={(slug) => { clearItemError(slug); removeItem(slug); }}
+                  errorMessage={itemErrors[item.productSlug]}
                 />
               ))}
             </div>
@@ -316,13 +312,12 @@ export default function CheckoutPage() {
                 <span>Total</span>
                 <span>Rs. {total.toFixed(2)}</span>
               </div>
-              <p className="text-xs text-gray-500">Incl. taxes</p>
             </div>
 
             <button
               type="submit"
               form="checkout-form"
-              disabled={checkoutMutation.isPending || affectedItems.length > 0}
+              disabled={checkoutMutation.isPending || Object.keys(itemErrors).length > 0}
               className="mt-6 flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-6 py-4 text-sm font-bold text-white shadow-md hover:bg-blue-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {checkoutMutation.isPending ? "Processing..." : (

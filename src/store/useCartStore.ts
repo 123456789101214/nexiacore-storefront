@@ -10,46 +10,72 @@ export interface CartItem {
   unit: string;
 }
 
+// The server refuses more than this: onlineOrderService.js
+export const MAX_QUANTITY = 50;
+
+const EMPTY_CART: CartItem[] = [];
+const limit = (quantity: number) => Math.min(Math.max(quantity, 1), MAX_QUANTITY);
+
 interface CartStore {
-  items: CartItem[];
-  addItem: (item: CartItem) => void;
-  removeItem: (productSlug: string) => void;
-  updateQuantity: (productSlug: string, quantity: number) => void;
-  clearCart: () => void;
+  carts: Record<string, CartItem[]>;
+  setCart: (shopSlug: string, change: (items: CartItem[]) => CartItem[]) => void;
 }
 
-export const useCartStore = create<CartStore>()(
+// One cart per store, so items from one shop never reach another shop's checkout
+const useCartStore = create<CartStore>()(
   persist(
     (set) => ({
-      items: [],
-      addItem: (item) =>
-        set((state) => {
-          const existing = state.items.find((i) => i.productSlug === item.productSlug);
-          if (existing) {
-            return {
-              items: state.items.map((i) =>
-                i.productSlug === item.productSlug
-                  ? { ...i, quantity: i.quantity + item.quantity }
-                  : i
-              ),
-            };
-          }
-          return { items: [...state.items, item] };
-        }),
-      removeItem: (productSlug) =>
+      carts: {},
+      setCart: (shopSlug, change) =>
         set((state) => ({
-          items: state.items.filter((i) => i.productSlug !== productSlug),
+          carts: { ...state.carts, [shopSlug]: change(state.carts[shopSlug] ?? EMPTY_CART) },
         })),
-      updateQuantity: (productSlug, quantity) =>
-        set((state) => ({
-          items: state.items.map((i) =>
-            i.productSlug === productSlug ? { ...i, quantity } : i
-          ),
-        })),
-      clearCart: () => set({ items: [] }),
     }),
     {
-      name: 'nexiacore-cart',
+      name: 'nexiacore-carts',
+      onRehydrateStorage: () => () => {
+        try {
+          // The old shared cart does not say which shop its items came from
+          localStorage.removeItem('nexiacore-cart');
+        } catch {
+          // storage is blocked: nothing to clean up
+        }
+      },
     }
   )
 );
+
+/** The saved cart, read directly. While a page loads, useCart is still empty for a moment. */
+export const readSavedCart = (shopSlug: string) => useCartStore.getState().carts[shopSlug] ?? EMPTY_CART;
+
+export function useCart(shopSlug: string) {
+  const items = useCartStore((state) => state.carts[shopSlug] ?? EMPTY_CART);
+  const setCart = useCartStore((state) => state.setCart);
+
+  return {
+    items,
+    addItem: (item: CartItem) =>
+      setCart(shopSlug, (cart) =>
+        cart.some((i) => i.productSlug === item.productSlug)
+          ? cart.map((i) =>
+              i.productSlug === item.productSlug
+                ? { ...item, quantity: limit(i.quantity + item.quantity) }
+                : i
+            )
+          : [...cart, { ...item, quantity: limit(item.quantity) }]
+      ),
+    removeItem: (productSlug: string) =>
+      setCart(shopSlug, (cart) => cart.filter((i) => i.productSlug !== productSlug)),
+    updateQuantity: (productSlug: string, quantity: number) =>
+      setCart(shopSlug, (cart) =>
+        cart.map((i) => (i.productSlug === productSlug ? { ...i, quantity: limit(quantity) } : i))
+      ),
+    updatePrices: (prices: { productSlug: string; price: number }[]) => {
+      const newPrice = new Map(prices.map((p) => [p.productSlug, p.price]));
+      setCart(shopSlug, (cart) =>
+        cart.map((i) => ({ ...i, price: newPrice.get(i.productSlug) ?? i.price }))
+      );
+    },
+    clearCart: () => setCart(shopSlug, () => EMPTY_CART),
+  };
+}

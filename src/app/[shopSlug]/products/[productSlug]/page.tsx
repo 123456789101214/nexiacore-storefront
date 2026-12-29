@@ -4,9 +4,10 @@ import { useState, useEffect } from "react";
 import { useParams } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
-import { ChevronRight, ShoppingCart, Truck, RefreshCw, ShieldCheck, Plus, Minus, PackageX } from "lucide-react";
-import { useProduct, useProducts } from "@/hooks/useStorefront";
-import { useCartStore } from "@/store/useCartStore";
+import { ChevronRight, ShoppingCart, Truck, Banknote, Phone, Plus, Minus, PackageX } from "lucide-react";
+import { useProduct, useProducts, useShop } from "@/hooks/useStorefront";
+import { MAX_QUANTITY, useCart } from "@/store/useCartStore";
+import { describeDelivery } from "@/lib/shop";
 import { ProductCard } from "@/components/storefront/ProductCard";
 
 export default function ProductDetailPage() {
@@ -23,7 +24,8 @@ export default function ProductDetailPage() {
     { enabled: !!product?.category }
   );
 
-  const addItem = useCartStore((state) => state.addItem);
+  const { data: shop } = useShop(shopSlug);
+  const { addItem } = useCart(shopSlug);
   const [quantity, setQuantity] = useState(1);
   const [isAdding, setIsAdding] = useState(false);
 
@@ -66,11 +68,11 @@ export default function ProductDetailPage() {
 
   const isOutOfStock = product.stock <= 0;
   const isLowStock = product.stock > 0 && product.stock <= 10;
-  const isInStock = product.stock > 10;
+  const maxQuantity = Math.min(product.stock, MAX_QUANTITY);
   const currentPrice = product.discount.isActive ? product.discount.discountedPrice : product.price;
 
   const handleQuantityChange = (type: 'increase' | 'decrease') => {
-    if (type === 'increase' && quantity < product.stock) {
+    if (type === 'increase' && quantity < maxQuantity) {
       setQuantity(q => q + 1);
     } else if (type === 'decrease' && quantity > 1) {
       setQuantity(q => q - 1);
@@ -187,7 +189,7 @@ export default function ProductDetailPage() {
                   <span className="text-base font-bold text-gray-900 w-12 text-center">{quantity}</span>
                   <button
                     onClick={() => handleQuantityChange('increase')}
-                    disabled={quantity >= product.stock || isOutOfStock}
+                    disabled={quantity >= maxQuantity || isOutOfStock}
                     className="flex h-10 w-10 items-center justify-center text-gray-500 hover:bg-gray-50 hover:text-gray-900 transition-colors rounded-lg disabled:opacity-50"
                   >
                     <Plus className="h-4 w-4" />
@@ -212,29 +214,31 @@ export default function ProductDetailPage() {
             </div>
           </div>
 
-          {/* Static Value Props based on design */}
+          {/* Only facts this shop has entered. Do not add promises about delivery times or returns here. */}
           <div className="space-y-5">
             <div className="flex items-start gap-4 text-sm text-gray-600">
               <Truck className="h-5 w-5 text-gray-900 shrink-0 mt-0.5" />
               <div>
-                <strong className="text-gray-900 block font-semibold mb-0.5">Delivery</strong>
-                Islandwide delivery in 2–4 working days
+                <strong className="text-gray-900 block font-semibold mb-0.5">Delivery or pickup</strong>
+                {describeDelivery(shop)}, or collect it from the store
               </div>
             </div>
             <div className="flex items-start gap-4 text-sm text-gray-600">
-              <RefreshCw className="h-5 w-5 text-gray-900 shrink-0 mt-0.5" />
+              <Banknote className="h-5 w-5 text-gray-900 shrink-0 mt-0.5" />
               <div>
-                <strong className="text-gray-900 block font-semibold mb-0.5">Returns</strong>
-                7-day easy returns for unopened items
+                <strong className="text-gray-900 block font-semibold mb-0.5">Payment</strong>
+                Pay in cash when you receive your order
               </div>
             </div>
-            <div className="flex items-start gap-4 text-sm text-gray-600">
-              <ShieldCheck className="h-5 w-5 text-gray-900 shrink-0 mt-0.5" />
-              <div>
-                <strong className="text-gray-900 block font-semibold mb-0.5">Secure Checkout</strong>
-                100% secure payments with SSL encryption
+            {shop?.phone && (
+              <div className="flex items-start gap-4 text-sm text-gray-600">
+                <Phone className="h-5 w-5 text-gray-900 shrink-0 mt-0.5" />
+                <div>
+                  <strong className="text-gray-900 block font-semibold mb-0.5">Delivery times and returns</strong>
+                  Ask the store: <a href={`tel:${shop.phone}`} className="text-blue-600 hover:underline">{shop.phone}</a>
+                </div>
               </div>
-            </div>
+            )}
           </div>
         </div>
       </div>

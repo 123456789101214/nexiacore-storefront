@@ -2,8 +2,8 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { X, ShieldCheck, ChevronRight, ShoppingBag } from "lucide-react";
-import { useCartStore } from "@/store/useCartStore";
+import { X, Banknote, ChevronRight, ShoppingBag } from "lucide-react";
+import { useCart } from "@/store/useCartStore";
 import { CartLineItem } from "./CartLineItem";
 
 interface CartDrawerProps {
@@ -14,7 +14,7 @@ interface CartDrawerProps {
 
 export function CartDrawer({ isOpen, onClose, shopSlug }: CartDrawerProps) {
   const [mounted, setMounted] = useState(false);
-  const { items, updateQuantity, removeItem } = useCartStore();
+  const { items, updateQuantity, removeItem } = useCart(shopSlug);
 
   useEffect(() => {
     setMounted(true);
@@ -32,8 +32,7 @@ export function CartDrawer({ isOpen, onClose, shopSlug }: CartDrawerProps) {
 
   const totalItems = items.reduce((acc, item) => acc + item.quantity, 0);
   
-  // Note: This subtotal is strictly for client display convenience per Data Integrity §4. 
-  // It is never transmitted as an authoritative number to the backend.
+  // For display. The server works out the real total and refuses the order if this one is out of date.
   const subtotal = items.reduce((acc, item) => acc + (item.price * item.quantity), 0);
 
   if (!mounted) return null;
@@ -105,7 +104,7 @@ export function CartDrawer({ isOpen, onClose, shopSlug }: CartDrawerProps) {
               <span className="text-lg font-bold text-gray-900">Rs. {subtotal.toFixed(2)}</span>
             </div>
             <p className="mb-6 text-xs text-gray-500">
-              Shipping and taxes calculated at checkout
+              Any delivery fee is added at checkout
             </p>
             <Link
               href={`/${shopSlug}/checkout`}
@@ -117,8 +116,8 @@ export function CartDrawer({ isOpen, onClose, shopSlug }: CartDrawerProps) {
             </Link>
             
             <div className="mt-4 flex items-center justify-center gap-1.5 text-xs text-gray-500">
-              <ShieldCheck className="h-4 w-4" />
-              <span><strong className="text-gray-700 font-medium">Secure checkout</strong><br className="sm:hidden" /> 100% secure payments with SSL encryption</span>
+              <Banknote className="h-4 w-4" />
+              <span>Pay in cash when you receive your order</span>
             </div>
           </div>
         )}

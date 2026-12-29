@@ -2,7 +2,7 @@
 
 import { useParams } from "next/navigation";
 import Link from "next/link";
-import { CheckCircle2, MapPin, Truck, Phone, ChevronRight, Package, Info } from "lucide-react";
+import { CheckCircle2, XCircle, MapPin, Truck, Phone, ChevronRight, Package, Info } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { orderKeys, useTrackOrder } from "@/hooks/useOrderTracking";
 import { useShop } from "@/hooks/useStorefront";
@@ -71,6 +71,7 @@ export default function OrderTrackPage() {
     );
   }
 
+  const isCancelled = order.status === "cancelled" || order.status === "voided";
   const itemSubtotal = order.items.reduce((acc, item) => acc + item.subTotal, 0);
   const deliveryFee = order.totalAmount - itemSubtotal;
   
@@ -82,11 +83,23 @@ export default function OrderTrackPage() {
     <div className="mx-auto max-w-4xl px-4 py-12 sm:px-6 lg:px-8 w-full flex-1">
       {/* Hero Header */}
       <div className="text-center mb-16">
-        <div className="mx-auto mb-6 flex h-16 w-16 items-center justify-center rounded-full bg-green-100 ring-8 ring-green-50">
-          <CheckCircle2 className="h-8 w-8 text-green-600" />
-        </div>
-        <h1 className="text-3xl font-bold text-gray-900 sm:text-4xl mb-3">Order Confirmed</h1>
-        <p className="text-gray-600">Thank you! Your order has been received.</p>
+        {isCancelled ? (
+          <>
+            <div className="mx-auto mb-6 flex h-16 w-16 items-center justify-center rounded-full bg-red-100 ring-8 ring-red-50">
+              <XCircle className="h-8 w-8 text-red-600" />
+            </div>
+            <h1 className="text-3xl font-bold text-gray-900 sm:text-4xl mb-3">Order Cancelled</h1>
+            <p className="text-gray-600">This order will not be delivered. Please contact the store if you have a question.</p>
+          </>
+        ) : (
+          <>
+            <div className="mx-auto mb-6 flex h-16 w-16 items-center justify-center rounded-full bg-green-100 ring-8 ring-green-50">
+              <CheckCircle2 className="h-8 w-8 text-green-600" />
+            </div>
+            <h1 className="text-3xl font-bold text-gray-900 sm:text-4xl mb-3">Order Confirmed</h1>
+            <p className="text-gray-600">Thank you! Your order has been received.</p>
+          </>
+        )}
         
         <div className="mt-6 inline-flex flex-col items-center rounded-2xl bg-gray-50 px-8 py-4 border border-gray-100 shadow-sm">
           <span className="text-sm font-medium text-gray-900 mb-1">Order #{order.billNumber}</span>
@@ -109,10 +122,10 @@ export default function OrderTrackPage() {
           <Info className="h-5 w-5 shrink-0 mt-0.5" />
           <div>
             <p className="font-semibold text-sm">Awaiting Payment Confirmation</p>
-            <p className="text-sm mt-1">Your order is on hold until we confirm your bank transfer. Please follow the instructions sent to your email.</p>
+            <p className="text-sm mt-1">Your order is on hold until the store confirms your payment. Unpaid orders are cancelled after 3 days.</p>
           </div>
         </div>
-      ) : order.deliveryStatus === "processing" ? (
+      ) : !isCancelled && order.deliveryStatus === "processing" ? (
         <div className="mb-12 rounded-xl border border-blue-200 bg-blue-50 p-4 flex gap-3 text-blue-800">
           <Info className="h-5 w-5 shrink-0 mt-0.5" />
           <div>
@@ -164,7 +177,6 @@ export default function OrderTrackPage() {
               <span>Total</span>
               <span>Rs. {order.totalAmount.toFixed(2)}</span>
             </div>
-            <p className="text-xs text-gray-500">Incl. taxes</p>
           </div>
         </div>
 
@@ -204,7 +216,9 @@ export default function OrderTrackPage() {
                 <p className="text-sm text-gray-900 font-medium">
                   {order.deliveryMethod === 'pickup' ? 'Store Pickup' : 'Standard Delivery'}
                 </p>
-                <p className="text-xs text-gray-500 mt-0.5">Payment: {order.paymentMethod}</p>
+                <p className="text-xs text-gray-500 mt-0.5">
+                  Payment: {order.deliveryMethod === 'pickup' && order.paymentMethod === 'Cash on Delivery' ? 'Cash at the store' : order.paymentMethod}
+                </p>
               </div>
             </div>
 
