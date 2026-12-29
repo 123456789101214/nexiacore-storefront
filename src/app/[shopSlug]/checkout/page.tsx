@@ -11,7 +11,7 @@ import { orderKeys } from "@/hooks/useOrderTracking";
 import { useCustomerSession } from "@/hooks/useCustomerAuth";
 import { storefrontKeys, useShop } from "@/hooks/useStorefront";
 import { CartLineItem } from "@/components/storefront/CartLineItem";
-import { getDeliveryFee } from "@/lib/shop";
+import { getDeliveryFee, pricesIncludeVat } from "@/lib/shop";
 import type { CheckoutErrorInfo, CheckoutPayload, DeliveryMethodInput, ShippingDetails } from "@/types/checkout";
 
 type FormDetails = Required<ShippingDetails>;
@@ -312,6 +312,9 @@ export default function CheckoutPage() {
                 <span>Total</span>
                 <span>Rs. {total.toFixed(2)}</span>
               </div>
+              {pricesIncludeVat(shop) && (
+                <p className="text-xs text-gray-600">Prices include VAT where it applies.</p>
+              )}
             </div>
 
             <button

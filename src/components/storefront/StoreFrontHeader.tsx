@@ -1,8 +1,8 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, type FormEvent } from "react";
 import Link from "next/link";
-import { useParams, usePathname } from "next/navigation";
+import { useParams, usePathname, useRouter } from "next/navigation";
 import { 
   Search, 
   ShoppingBag, 
@@ -10,8 +10,6 @@ import {
   X, 
   User, 
   ChevronRight, 
-  Moon, 
-  MapPin, 
   SlidersHorizontal, 
   ChevronDown
 } from "lucide-react";
@@ -24,6 +22,7 @@ export function StoreFrontHeader() {
   const params = useParams();
   const shopSlug = params.shopSlug as string;
   const pathname = usePathname();
+  const router = useRouter();
   
   const { data: shop, isLoading: shopLoading } = useShop(shopSlug);
   const { data: categories } = useCategories(shopSlug);
@@ -54,6 +53,12 @@ export function StoreFrontHeader() {
     }
     return () => { document.body.style.overflow = "unset"; };
   }, [isMobileMenuOpen, isCartDrawerOpen]);
+
+  const handleSearch = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const words = String(new FormData(event.currentTarget).get("search") || "").trim();
+    router.push(`/${shopSlug}/products${words ? `?search=${encodeURIComponent(words)}` : ""}`);
+  };
 
   const getInitial = () => {
     if (!session) return "";
@@ -121,27 +126,21 @@ export function StoreFrontHeader() {
             </nav>
 
             {/* Search Input - Allowed a bit more vertical padding on mobile */}
-            <div className="order-3 col-span-full mb-2 flex h-[50px] items-center gap-[12px] rounded-[16px] border border-[#0b0d12]/[0.09] bg-white/85 px-[16px] lg:order-none lg:col-auto lg:mb-0 lg:h-[46px] transition-colors focus-within:border-[#5a5cf6] focus-within:shadow-[0_0_0_1px_#5a5cf6]">
+            <form onSubmit={handleSearch} role="search" className="order-3 col-span-full mb-2 flex h-[50px] items-center gap-[12px] rounded-[16px] border border-[#0b0d12]/[0.09] bg-white/85 px-[16px] lg:order-none lg:col-auto lg:mb-0 lg:h-[46px] transition-colors focus-within:border-[#5a5cf6] focus-within:shadow-[0_0_0_1px_#5a5cf6]">
               <Search className="h-[20px] w-[20px] text-[#69707d]" strokeWidth={2.5} />
               <input 
                 type="search" 
-                placeholder="Search products, brands, styles..." 
+                name="search"
+                aria-label="Search products"
+                placeholder="Search products..." 
+                maxLength={80}
                 autoComplete="off"
                 className="w-full bg-transparent text-[15px] text-[#0b0d12] outline-none placeholder:text-[#69707d]" 
               />
-              <kbd className="hidden rounded-[7px] border border-[#0b0d12]/[0.09] px-2 py-[3px] text-[11px] font-bold text-[#69707d] xl:block">⌘ K</kbd>
-            </div>
+            </form>
 
             {/* Actions */}
             <div className="flex items-center gap-[10px] justify-end">
-              <button aria-label="Toggle theme" className="hidden lg:flex h-[46px] w-[46px] items-center justify-center rounded-full border border-[#0b0d12]/[0.09] bg-white text-[#0b0d12] transition-all duration-200 ease-[cubic-bezier(0.2,0.8,0.2,1)] hover:-translate-y-0.5 hover:shadow-[0_8px_24px_rgba(11,13,18,0.06)]">
-                <Moon className="h-[20px] w-[20px]" strokeWidth={2} />
-              </button>
-              
-              <button aria-label="Choose location" className="hidden lg:flex h-[46px] w-[46px] items-center justify-center rounded-full border border-[#0b0d12]/[0.09] bg-white text-[#0b0d12] transition-all duration-200 ease-[cubic-bezier(0.2,0.8,0.2,1)] hover:-translate-y-0.5 hover:shadow-[0_8px_24px_rgba(11,13,18,0.06)]">
-                <MapPin className="h-[20px] w-[20px]" strokeWidth={2} />
-              </button>
-
               <Link 
                 href={`/${shopSlug}/account/orders`} 
                 aria-label="Account"

@@ -9,3 +9,7 @@ export const describeDelivery = (shop?: Shop) => {
   const fee = getDeliveryFee(shop);
   return fee > 0 ? `Delivery fee: Rs. ${fee.toFixed(2)}` : "No delivery fee";
 };
+
+/** True for a shop that is registered for VAT. Its prices already include the tax. */
+export const pricesIncludeVat = (shop?: Shop) =>
+  (shop as (Shop & { pricesIncludeVat?: boolean }) | undefined)?.pricesIncludeVat === true;

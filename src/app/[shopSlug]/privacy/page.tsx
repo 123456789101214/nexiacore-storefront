@@ -88,6 +88,7 @@ export default async function PrivacyPage({ params }: { params: Promise<{ shopSl
 
       <Section title="How long we keep them">
         <p>Order records are kept for as long as they are needed for accounts, tax, returns and any open dispute. Your sign-in email is kept while you use the account, or until you ask us to remove it. Sign-in codes stop working after 10 minutes.</p>
+        <p>Your name, phone number and address are removed from order records automatically after six years. Tax records must be kept for about that long. A sign-in account that is not used for six years is removed too.</p>
       </Section>
 
       <Section title="What you can ask for">
