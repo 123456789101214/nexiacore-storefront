@@ -73,11 +73,13 @@ export default function CheckoutPage() {
         shippingDetails: {
           fullName: shippingDetails.fullName || "Guest Customer",
           addressLine1: shippingDetails.addressLine1 || "Store Pickup",
+          addressLine2: shippingDetails.addressLine2,
           city: shippingDetails.city || "N/A",
           district: shippingDetails.district || "N/A",
           postalCode: shippingDetails.postalCode || "00000",
           phone: shippingDetails.phone,
           email: shippingDetails.email,
+          instructions: shippingDetails.instructions,
         }
       }),
     };

@@ -3,6 +3,9 @@ export const PLATFORM = {
   product: "NexiaCore",
   company: "NodeXstack Software Solutions",
   email: "info.nodexstack@gmail.com",
+  // Where the data is kept. Change these if you move the server or the database.
+  serverRegion: "Singapore",
+  databaseRegion: "India",
 };
 
-export const NOTICE_UPDATED = "28 December 2026";
+export const NOTICE_UPDATED = "29 December 2026";
