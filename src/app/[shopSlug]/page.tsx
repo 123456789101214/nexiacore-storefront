@@ -2,7 +2,7 @@
 import { useRef, useState, useEffect } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
-import Image from "next/image";
+import { ProductImage } from "@/components/storefront/ProductImage";
 import { ArrowRight, Phone, MapPin, Truck, Banknote, Sparkles, Layers, LayoutGrid, ShoppingBag } from "lucide-react";
 import { useShop, useCategories, useProducts } from "@/hooks/useStorefront";
 
@@ -479,12 +479,12 @@ export default function StorefrontHomePage() {
 
                 {/* Real Product Image Visual */}
                 <div className="absolute right-[-5%] md:right-[2%] bottom-[-5%] md:bottom-auto md:top-1/2 md:-translate-y-1/2 w-[240px] md:w-[320px] aspect-square drop-shadow-2xl transition-transform duration-700 ease-out group-hover:-translate-y-3 z-0 pointer-events-none">
-                  <Image
+                  <ProductImage
                     src={mainDeal.image}
                     alt={mainDeal.name}
-                    fill
                     sizes="(max-width: 768px) 240px, 320px"
                     className="object-contain"
+                    iconClassName="h-24 w-24 text-white/15"
                   />
                 </div>
               </article>
@@ -537,12 +537,12 @@ export default function StorefrontHomePage() {
 
                   {/* Real Side Deal Image Visual */}
                   <div className="absolute right-[85px] md:right-[100px] w-[90px] h-[90px] md:w-[110px] md:h-[110px] transition-transform duration-500 group-hover:scale-105 pointer-events-none">
-                    <Image
+                    <ProductImage
                       src={sideDeal.image}
                       alt={sideDeal.name}
-                      fill
                       sizes="110px"
                       className="object-contain drop-shadow-md"
+                      iconClassName="h-10 w-10 text-slate-300"
                     />
                   </div>
 

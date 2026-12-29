@@ -1,7 +1,7 @@
 // src/components/storefront/CartLineItem.tsx
 "use client";
 
-import Image from "next/image";
+import { ProductImage } from "@/components/storefront/ProductImage";
 import { Trash2, Plus, Minus, AlertCircle } from "lucide-react";
 import { MAX_QUANTITY } from "@/store/useCartStore";
 
@@ -44,19 +44,7 @@ export function CartLineItem({
             stockError ? "border-red-200" : "border-gray-100"
           } bg-gray-50`}
         >
-          {item.image ? (
-            <Image
-              src={item.image}
-              alt={item.name}
-              fill
-              className="object-cover"
-              sizes="80px"
-            />
-          ) : (
-            <div className="flex h-full items-center justify-center text-xs text-gray-400">
-              No Img
-            </div>
-          )}
+          <ProductImage src={item.image} alt={item.name} className="object-cover" sizes="80px" iconClassName="h-6 w-6 text-gray-300" />
         </div>
 
         {/* Product Details */}

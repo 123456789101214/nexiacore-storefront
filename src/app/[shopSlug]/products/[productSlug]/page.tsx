@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { useParams } from "next/navigation";
-import Image from "next/image";
+import { ProductImage } from "@/components/storefront/ProductImage";
 import Link from "next/link";
 import { ChevronRight, ShoppingCart, Truck, Banknote, Phone, Plus, Minus, PackageX } from "lucide-react";
 import { useProduct, useProducts, useShop } from "@/hooks/useStorefront";
@@ -119,20 +119,14 @@ export default function ProductDetailPage() {
         {/* LEFT: Product Image (Strict Data Contract: Only one image allowed) */}
         <div className="flex flex-col">
           <div className={`relative aspect-square w-full overflow-hidden rounded-3xl bg-[#f8f8f8] border border-gray-100 shadow-sm ${isOutOfStock ? 'opacity-70' : ''}`}>
-            {product.image ? (
-              <Image
-                src={product.image}
-                alt={product.name}
-                fill
-                priority
-                className="object-cover object-center"
-                sizes="(max-width: 1024px) 100vw, 50vw"
-              />
-            ) : (
-              <div className="flex h-full w-full items-center justify-center text-gray-400">
-                No Image Available
-              </div>
-            )}
+            <ProductImage
+              src={product.image}
+              alt={product.name}
+              priority
+              className="object-cover object-center"
+              sizes="(max-width: 1024px) 100vw, 50vw"
+              iconClassName="h-20 w-20 text-gray-300"
+            />
             
             {/* Mobile-only absolute stock badges (Desktop handles it in the right column) */}
             <div className="absolute top-4 left-4 z-10 lg:hidden flex flex-col gap-2">

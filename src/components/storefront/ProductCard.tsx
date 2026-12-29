@@ -1,6 +1,6 @@
 "use client";
 
-import Image from "next/image";
+import { ProductImage } from "@/components/storefront/ProductImage";
 import Link from "next/link";
 import { ShoppingBag } from "lucide-react";
 import type { Product } from "@/types/storefront";
@@ -58,19 +58,12 @@ export function ProductCard({ product, shopSlug }: ProductCardProps) {
           ) : null}
         </div>
 
-        {product.image ? (
-          <Image
-            src={product.image}
-            alt={product.name}
-            fill
-            className="object-cover transition-transform duration-500 ease-[cubic-bezier(0.2,0.8,0.2,1)] group-hover:scale-105"
-            sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
-          />
-        ) : (
-          <div className="absolute inset-0 grid place-items-center text-gray-300">
-            <ShoppingBag className="h-8 w-8 opacity-40" />
-          </div>
-        )}
+        <ProductImage
+          src={product.image}
+          alt={product.name}
+          className="object-cover transition-transform duration-500 ease-[cubic-bezier(0.2,0.8,0.2,1)] group-hover:scale-105"
+          sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
+        />
       </div>
 
       {/* Info Area */}
