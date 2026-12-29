@@ -3,9 +3,12 @@
 import { useParams } from "next/navigation";
 import Link from "next/link";
 import { CheckCircle2, MapPin, Truck, Phone, ChevronRight, Package, Info } from "lucide-react";
-import { useTrackOrder } from "@/hooks/useOrderTracking";
+import { useQueryClient } from "@tanstack/react-query";
+import { orderKeys, useTrackOrder } from "@/hooks/useOrderTracking";
 import { useShop } from "@/hooks/useStorefront";
 import { OrderStatusTimeline } from "@/components/storefront/OrderStatusTimeline";
+import { ApiError } from "@/lib/api/client";
+import type { ShippingDetails } from "@/types/checkout";
 
 export default function OrderTrackPage() {
   const params = useParams();
@@ -13,7 +16,12 @@ export default function OrderTrackPage() {
   const orderId = params.orderId as string;
 
   const { data: shop } = useShop(shopSlug);
-  const { data: order, isLoading, isError } = useTrackOrder(shopSlug, orderId);
+  const { data: order, isLoading, isError, error, refetch } = useTrackOrder(shopSlug, orderId);
+
+  // The server sends these only to the signed-in shopper who ordered. Right after
+  // checkout we can also show what was just typed, until the page is reloaded.
+  const placedDetails = useQueryClient().getQueryData<ShippingDetails>(orderKeys.placedDetails(shopSlug, orderId));
+  const details = order?.deliveryMethod === "delivery" ? order.shippingDetails ?? placedDetails : undefined;
 
   if (isLoading) {
     return (
@@ -25,7 +33,25 @@ export default function OrderTrackPage() {
     );
   }
 
-  if (isError || !order) {
+  if (isError && (error as ApiError).status !== 404) {
+    return (
+      <div className="flex flex-1 flex-col items-center justify-center py-24 px-4 text-center">
+        <h1 className="text-2xl font-bold text-gray-900">We could not load this order</h1>
+        <p className="mt-2 text-gray-500 mb-8 max-w-md">
+          {(error as ApiError).status === 429 ? error.message : "Please check your connection and try again."}
+        </p>
+        <button
+          type="button"
+          onClick={() => refetch()}
+          className="rounded-lg bg-blue-600 px-8 py-3 text-sm font-semibold text-white shadow hover:bg-blue-700 transition-colors"
+        >
+          Try again
+        </button>
+      </div>
+    );
+  }
+
+  if (!order) {
     return (
       <div className="flex flex-1 flex-col items-center justify-center py-24 px-4 text-center">
         <div className="flex h-16 w-16 items-center justify-center rounded-full bg-gray-100 mb-6">
@@ -153,14 +179,20 @@ export default function OrderTrackPage() {
                 <p className="text-xs font-semibold uppercase tracking-wider text-gray-500 mb-1">
                   {order.deliveryMethod === 'pickup' ? 'Pickup Location' : 'Delivery Address'}
                 </p>
-                {order.shippingDetails ? (
+                {order.deliveryMethod === 'pickup' ? (
+                  <p className="text-sm text-gray-900">{shop?.address || "Store Location"}</p>
+                ) : details ? (
                   <p className="text-sm text-gray-900 leading-relaxed">
-                    <span className="font-medium">{order.shippingDetails.fullName}</span><br />
-                    {order.shippingDetails.addressLine1}, {order.shippingDetails.addressLine2 && `${order.shippingDetails.addressLine2}, `}
-                    {order.shippingDetails.city}, {order.shippingDetails.district}
+                    <span className="font-medium">{details.fullName}</span><br />
+                    {details.addressLine1}, {details.addressLine2 && `${details.addressLine2}, `}
+                    {details.city}, {details.district}
                   </p>
                 ) : (
-                  <p className="text-sm text-gray-900">{shop?.address || "Store Location"}</p>
+                  <p className="text-sm text-gray-600 leading-relaxed">
+                    Hidden for your privacy, because anyone with the order number can open this page.
+                    If you were signed in when you ordered,{" "}
+                    <Link href={`/${shopSlug}/account/login`} className="font-medium text-blue-600 hover:underline">sign in</Link> to see it.
+                  </p>
                 )}
               </div>
             </div>
@@ -176,12 +208,12 @@ export default function OrderTrackPage() {
               </div>
             </div>
 
-            {order.shippingDetails?.phone && (
+            {details?.phone && (
               <div className="flex gap-4">
                 <Phone className="h-5 w-5 text-gray-400 shrink-0" />
                 <div>
                   <p className="text-xs font-semibold uppercase tracking-wider text-gray-500 mb-1">Contact Number</p>
-                  <p className="text-sm text-gray-900">{order.shippingDetails.phone}</p>
+                  <p className="text-sm text-gray-900">{details.phone}</p>
                 </div>
               </div>
             )}
@@ -190,7 +222,9 @@ export default function OrderTrackPage() {
       </div>
 
       <div className="mt-12 text-center pb-12">
-        <p className="text-sm text-gray-500 mb-6">Need help with your order? <a href={`mailto:hello@${shopSlug}.lk`} className="text-blue-600 hover:underline font-medium">Contact our support team.</a></p>
+        {shop?.phone && (
+          <p className="text-sm text-gray-500 mb-6">Need help with your order? Call <a href={`tel:${shop.phone}`} className="text-blue-600 hover:underline font-medium">{shop.phone}</a></p>
+        )}
         <Link 
           href={`/${shopSlug}/products`}
           className="inline-flex items-center gap-2 text-sm font-semibold text-gray-900 hover:text-blue-600 transition-colors"

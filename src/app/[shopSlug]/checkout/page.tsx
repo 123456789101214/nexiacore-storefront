@@ -3,9 +3,11 @@
 import { useState, useEffect } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
+import { useQueryClient } from "@tanstack/react-query";
 import { Lock, CreditCard, Banknote, Building, Truck, Store, AlertTriangle } from "lucide-react";
 import { useCartStore } from "@/store/useCartStore";
 import { useCheckoutMutation } from "@/hooks/useCheckout";
+import { orderKeys } from "@/hooks/useOrderTracking";
 import { useCustomerSession } from "@/hooks/useCustomerAuth";
 import { useShop } from "@/hooks/useStorefront";
 import { CartLineItem } from "@/components/storefront/CartLineItem";
@@ -24,6 +26,7 @@ export default function CheckoutPage() {
   const { items, clearCart, updateQuantity, removeItem } = useCartStore();
   const { data: isSessionActive } = useCustomerSession(shopSlug);
   const checkoutMutation = useCheckoutMutation(shopSlug);
+  const queryClient = useQueryClient();
 
   const [mounted, setMounted] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
@@ -82,6 +85,9 @@ export default function CheckoutPage() {
     checkoutMutation.mutate(payload, {
       onSuccess: (data) => {
         setIsSuccess(true);
+        if (deliveryMethod === "delivery") {
+          queryClient.setQueryData(orderKeys.placedDetails(shopSlug, data.orderId), payload.shippingDetails);
+        }
         clearCart();
         router.push(`/${shopSlug}/orders/${data.orderId}/track`);
       },
@@ -325,7 +331,7 @@ export default function CheckoutPage() {
             </button>
             <div className="mt-4 flex items-center justify-center gap-1.5 text-xs text-gray-500">
               <Lock className="h-3 w-3" />
-              <span>By placing this order, you agree to our <Link href={`/${shopSlug}/terms`} className="text-blue-600 hover:underline">Terms & Conditions</Link></span>
+              <span>How we use your details: <Link href={`/${shopSlug}/privacy`} target="_blank" className="text-blue-600 hover:underline">Privacy Notice</Link></span>
             </div>
           </div>
         </div>

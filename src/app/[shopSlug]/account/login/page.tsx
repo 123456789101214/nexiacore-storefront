@@ -138,6 +138,9 @@ export default function LoginPage() {
           <ShieldCheck className="h-4 w-4 text-gray-400" />
           <span>Secure, passwordless authentication</span>
         </div>
+        <p className="mt-3 text-center text-xs text-gray-500">
+          How we use your email: <Link href={`/${shopSlug}/privacy`} className="text-blue-600 hover:underline">Privacy Notice</Link>
+        </p>
       </div>
     </div>
   );

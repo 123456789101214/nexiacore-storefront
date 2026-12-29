@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiClient } from "@/lib/api/client";
+import { orderKeys } from "./useOrderTracking";
 import type { RequestOtpPayload, VerifyOtpPayload, StoreCustomerSession } from "@/types/checkout";
 
 // UPGRADED: Now fetches the actual session profile so we can display the user's email/initial
@@ -36,6 +37,8 @@ export function useVerifyOtp(shopSlug: string) {
       return apiClient.post(`/api/storefront/${shopSlug}/customers/auth/verify`, payload);
     },
     onSuccess: () => {
+      // Orders loaded before sign-in have no delivery details
+      queryClient.removeQueries({ queryKey: orderKeys.all });
       // Refresh session state on successful login
       queryClient.invalidateQueries({ queryKey: ["storefront", "session", shopSlug] });
     },
@@ -49,6 +52,9 @@ export function useCustomerLogout(shopSlug: string) {
       return apiClient.post(`/api/storefront/${shopSlug}/customers/auth/logout`);
     },
     onSuccess: () => {
+      // The next person on this device must not see these orders
+      queryClient.removeQueries({ queryKey: orderKeys.all, type: "inactive" });
+      queryClient.invalidateQueries({ queryKey: orderKeys.tracked });
       queryClient.invalidateQueries({ queryKey: ["storefront", "session", shopSlug] });
     },
   });

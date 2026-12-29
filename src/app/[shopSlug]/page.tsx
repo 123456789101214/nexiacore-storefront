@@ -578,32 +578,27 @@ export default function StorefrontHomePage() {
       </section>
 
 
-      <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8 lg:py-24">
-        <div className="mb-10 flex flex-col gap-4 sm:mb-14 sm:flex-row sm:items-end sm:justify-between">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-wide text-indigo-600">
-              Handpicked for you
-            </p>
-            <h2 className="mt-2 text-3xl font-bold tracking-tight text-gray-900 sm:text-4xl">
-              Featured Products
-            </h2>
-          </div>
- 
-          <Link
-            href={`/${shopSlug}/products`}
-            className="group inline-flex items-center gap-1.5 self-start text-sm font-semibold text-indigo-600 transition-colors duration-200 hover:text-indigo-700 sm:self-auto"
-          >
-            View all products
-            <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1" />
+    {/* FEATURED PRODUCTS - Fix 7: Using extracted component */}
+      <section className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8 pb-24">
+        <div className="flex items-center justify-between mb-8">
+          <h3 className="text-xl font-semibold">Featured Products</h3>
+          <Link href={`/${shopSlug}/products`} className="text-sm font-medium text-blue-600 hover:underline flex items-center gap-1">
+            View all products <ArrowRight className="h-4 w-4" />
           </Link>
         </div>
- 
-        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 sm:gap-6 lg:grid-cols-4 lg:gap-7">
-          {productsLoading
-            ? [...Array(4)].map((_, i) => <ProductCardSkeleton key={i} />)
-            : productsData?.products.map((product) => (
-                <ProductCard key={product._id} product={product} shopSlug={shopSlug} />
-              ))}
+
+        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 lg:gap-6">
+          {productsLoading ? (
+            [...Array(4)].map((_, i) => (
+              <div key={i} className="flex flex-col space-y-4">
+                <div className="aspect-square rounded-xl bg-gray-100 animate-pulse" />
+                <div className="h-4 w-2/3 bg-gray-100 rounded animate-pulse" />
+                <div className="h-4 w-1/3 bg-gray-100 rounded animate-pulse" />
+              </div>
+            ))
+          ) : productsData?.products.map((product) => (
+            <ProductCard key={product._id} product={product} shopSlug={shopSlug} />
+          ))}
         </div>
       </section>
 
@@ -652,6 +647,7 @@ export default function StorefrontHomePage() {
 
           <div className="flex flex-col sm:flex-row items-center justify-between border-t border-gray-200 pt-8 text-xs text-gray-500">
             <p>© {new Date().getFullYear()} {shop?.name}. All rights reserved.</p>
+            <Link href={`/${shopSlug}/privacy`} className="mt-2 sm:mt-0 hover:text-blue-600 hover:underline">Privacy Notice</Link>
             <p className="mt-2 sm:mt-0 flex items-center gap-1">
               Powered by <span className="font-bold text-blue-600">NexiaCore</span>
             </p>
