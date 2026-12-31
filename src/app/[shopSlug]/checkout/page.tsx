@@ -233,20 +233,6 @@ export default function CheckoutPage() {
             <section>
               <h2 className="text-xl font-bold text-gray-900 mb-4">Payment method</h2>
               <div className="space-y-3">
-                <label className="relative flex cursor-not-allowed rounded-lg border border-gray-200 bg-gray-50 p-4 opacity-75">
-                  <input type="radio" name="paymentMethod" disabled className="sr-only" />
-                  <div className="flex w-full items-start gap-3">
-                    <div className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-gray-300 bg-gray-200" />
-                    <div className="flex-1">
-                      <div className="flex items-center justify-between">
-                        <span className="font-semibold text-gray-500">PayHere</span>
-                        <span className="rounded bg-gray-200 px-2 py-0.5 text-xs font-bold text-gray-500">Coming soon</span>
-                      </div>
-                      <p className="mt-1 text-sm text-gray-400">Pay securely with your card, bank transfer or eZ Cash via PayHere.</p>
-                    </div>
-                  </div>
-                </label>
-
                 <div className="relative flex rounded-lg border border-blue-600 bg-blue-50/50 p-4 shadow-sm ring-1 ring-blue-600">
                   <div className="flex items-start gap-3 w-full">
                     <div className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-blue-600 border-[6px]" />
