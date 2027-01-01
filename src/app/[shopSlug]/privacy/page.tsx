@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { notFound } from "next/navigation";
-import { apiClient } from "@/lib/api/client";
+import { ApiError, apiClient } from "@/lib/api/client";
 import { NOTICE_UPDATED, PLATFORM } from "@/lib/privacy";
 import type { Shop, SingleEnvelope } from "@/types/storefront";
 
@@ -23,7 +23,12 @@ export default async function PrivacyPage({ params }: { params: Promise<{ shopSl
   const shop = await apiClient
     .get<SingleEnvelope<Shop>>(`/api/storefront/${shopSlug}`)
     .then((res) => res.data)
-    .catch(() => null);
+    .catch((error: unknown) => {
+      // Only a real "no such shop" answer. Other problems go to app/error.tsx, which says "try again".
+      const answer = error instanceof ApiError ? (error.info as { success?: boolean } | undefined) : undefined;
+      if (error instanceof ApiError && error.status === 404 && answer?.success === false) return null;
+      throw error;
+    });
   if (!shop) notFound();
 
   const list = "list-disc space-y-2 pl-5";
