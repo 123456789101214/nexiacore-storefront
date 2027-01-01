@@ -25,6 +25,8 @@ export interface CheckoutPayload {
   shippingDetails: ShippingDetails;
   /** The total the shopper saw. The server refuses the order if it has changed. */
   expectedTotal: number;
+  /** Stays the same when the order is sent again after a lost reply, so the server saves it once. */
+  requestId: string;
 }
 
 export interface CheckoutSuccessData {
@@ -33,8 +35,10 @@ export interface CheckoutSuccessData {
 
 export interface CheckoutErrorInfo {
   message: string;
-  code?: 'INSUFFICIENT_STOCK' | 'ITEMS_UNAVAILABLE' | 'PRICE_CHANGED';
+  code?: 'INSUFFICIENT_STOCK' | 'ITEMS_UNAVAILABLE' | 'PRICE_CHANGED' | 'ALREADY_ORDERED';
   affectedItems?: string[];
+  /** The order that an earlier try already placed. */
+  orderId?: string;
   prices?: { productSlug: string; price: number }[];
 }
 

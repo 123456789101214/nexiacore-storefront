@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { useQueryClient } from "@tanstack/react-query";
@@ -16,6 +16,46 @@ import type { CheckoutErrorInfo, CheckoutPayload, DeliveryMethodInput, ShippingD
 
 type FormDetails = Required<ShippingDetails>;
 
+const newRequestId = () => {
+  if (typeof crypto.randomUUID === "function") return crypto.randomUUID();
+  // randomUUID needs HTTPS, so use this when testing over a local network address
+  return Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) => byte.toString(16).padStart(2, "0")).join("");
+};
+
+/**
+ * The ID of the order that is being sent. It is kept in the browser until the server answers,
+ * so an order sent again after a lost reply, or after a page reload, is saved only once.
+ */
+function useOrderRequestId(shopSlug: string) {
+  const current = useRef<string | null>(null); // used when the browser blocks storage
+  const key = `nexiacore-order-request-${shopSlug}`;
+
+  return {
+    get: () => {
+      try {
+        current.current ??= localStorage.getItem(key);
+      } catch {
+        // storage is blocked: the ID still works until the page is reloaded
+      }
+      current.current ??= newRequestId();
+      try {
+        localStorage.setItem(key, current.current);
+      } catch {
+        // same as above
+      }
+      return current.current;
+    },
+    clear: () => {
+      current.current = null;
+      try {
+        localStorage.removeItem(key);
+      } catch {
+        // nothing was saved
+      }
+    },
+  };
+}
+
 export default function CheckoutPage() {
   const params = useParams();
   const router = useRouter();
@@ -28,12 +68,14 @@ export default function CheckoutPage() {
   const { data: session } = useCustomerSession(shopSlug);
   const checkoutMutation = useCheckoutMutation(shopSlug);
   const queryClient = useQueryClient();
+  const orderRequestId = useOrderRequestId(shopSlug);
 
   const [mounted, setMounted] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
   const [deliveryMethod, setDeliveryMethod] = useState<DeliveryMethodInput>("delivery");
   const [itemErrors, setItemErrors] = useState<Record<string, string>>({});
   const [generalError, setGeneralError] = useState<string | null>(null);
+  const [earlierOrderId, setEarlierOrderId] = useState<string | null>(null);
 
   const [shippingDetails, setShippingDetails] = useState<FormDetails>({
     email: "",
@@ -72,6 +114,7 @@ export default function CheckoutPage() {
     e.preventDefault();
     setItemErrors({});
     setGeneralError(null);
+    setEarlierOrderId(null);
 
     const { fullName, phone, email } = shippingDetails;
     const payload: CheckoutPayload = {
@@ -81,10 +124,12 @@ export default function CheckoutPage() {
       // Only what this order needs: no address for a pickup
       shippingDetails: deliveryMethod === "delivery" ? shippingDetails : { fullName, phone, email },
       expectedTotal: total,
+      requestId: orderRequestId.get(),
     };
 
     checkoutMutation.mutate(payload, {
       onSuccess: (data) => {
+        orderRequestId.clear();
         setIsSuccess(true);
         if (deliveryMethod === "delivery") {
           queryClient.setQueryData(orderKeys.placedDetails(shopSlug, data.orderId), payload.shippingDetails);
@@ -107,8 +152,12 @@ export default function CheckoutPage() {
           updatePrices(info.prices ?? []);
           queryClient.invalidateQueries({ queryKey: storefrontKeys.shop(shopSlug) }); // the delivery fee may be new
           setGeneralError(info.message);
+        } else if (info?.code === "ALREADY_ORDERED") {
+          orderRequestId.clear(); // from here, placing an order means a second one
+          setEarlierOrderId(info.orderId ?? null);
+          setGeneralError(`${info.message} Press Place Order only if you want a second order.`);
         } else if (error.status === 0) {
-          setGeneralError("We could not reach the store. Please check your internet connection and try again.");
+          setGeneralError("We could not reach the store. Please check your internet connection and try again. Your order will not be placed twice.");
         } else {
           setGeneralError(error.message || "We could not place your order. Please try again.");
         }
@@ -261,7 +310,14 @@ export default function CheckoutPage() {
               <div className="mb-6 rounded-lg border border-red-200 bg-red-50 p-4">
                 <div className="flex gap-3 text-red-800">
                   <AlertTriangle className="h-5 w-5 shrink-0" />
-                  <p className="text-sm font-medium">{generalError}</p>
+                  <div className="text-sm font-medium">
+                    <p>{generalError}</p>
+                    {earlierOrderId && (
+                      <Link href={`/${shopSlug}/orders/${earlierOrderId}/track`} className="mt-2 inline-block font-bold underline">
+                        See order {earlierOrderId}
+                      </Link>
+                    )}
+                  </div>
                 </div>
               </div>
             )}
