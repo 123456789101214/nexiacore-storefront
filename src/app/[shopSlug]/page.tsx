@@ -10,7 +10,7 @@ import { ProductCard } from "@/components/storefront/ProductCard"; // FIX 7
 import { CategoryTile } from "@/components/storefront/CategoryTile"; // FIX 7
 import { ProductCardSkeleton } from "@/components/storefront/ProductCardSkeleton";
 import { useCart } from "@/store/useCartStore";
-import { describeDelivery } from "@/lib/shop";
+import { describeDelivery, rupees } from "@/lib/shop";
 
 export default function StorefrontHomePage() {
   const params = useParams();
@@ -154,7 +154,6 @@ export default function StorefrontHomePage() {
   const mainDeal = displayProducts[0];
   const sideDeal1 = displayProducts[1];
   const sideDeal2 = displayProducts[2];
-  const currency = shop?.currency || "Rs.";
 
   const addMainDeal = () => {
     addItem({
@@ -186,7 +185,7 @@ export default function StorefrontHomePage() {
             {/* Copy Content */}
             <div className="relative z-10 p-8 lg:p-12 flex flex-col justify-center w-full lg:w-[58%]">
               <span className="inline-flex items-center gap-2 text-[11px] font-extrabold tracking-[0.12em] uppercase text-slate-500 mb-5">
-                <Sparkles className="w-3.5 h-3.5 text-[#5a5cf6]" />
+                <Sparkles className="w-3.5 h-3.5 shrink-0 text-[#5a5cf6]" />
                 Welcome to {shop?.name || "Our Store"}
               </span>
 
@@ -311,7 +310,7 @@ export default function StorefrontHomePage() {
         {/* ─── Custom Floating Cursor (Hidden on touch devices/mobile) ─── */}
         <div
           ref={cursorRef}
-          className={`pointer-events-none fixed left-0 top-0 z-[100] hidden h-16 w-16 items-center justify-center rounded-full bg-gray-950/90 text-[10px] font-extrabold uppercase tracking-widest text-white shadow-xl backdrop-blur transition-opacity duration-300 sm:flex ${isHovering ? 'opacity-100' : 'opacity-0'}`}
+          className={`pointer-events-none fixed left-0 top-0 z-[100] hidden h-16 w-16 items-center justify-center rounded-full bg-gray-950/90 text-[11px] font-extrabold uppercase tracking-widest text-white shadow-xl backdrop-blur transition-opacity duration-300 sm:flex ${isHovering ? 'opacity-100' : 'opacity-0'}`}
         >
           {isDragging ? 'Hold' : 'Drag'}
         </div>
@@ -321,11 +320,11 @@ export default function StorefrontHomePage() {
           {/* Section Header */}
           <div className="mb-8 flex flex-col items-start gap-4 sm:mb-12 sm:flex-row sm:items-end sm:justify-between">
             <div className="flex flex-col gap-2">
-              <span className="text-xs font-extrabold uppercase tracking-[0.12em] text-gray-500/80">
-                Browse the universe
+              <span className="text-xs font-extrabold uppercase tracking-[0.12em] text-gray-600">
+                Categories
               </span>
               <h2 className="text-3xl font-extrabold tracking-tight text-gray-950 sm:text-4xl md:text-5xl">
-                Shop by mood.
+                Shop by category.
               </h2>
             </div>
             <Link
@@ -404,7 +403,7 @@ export default function StorefrontHomePage() {
           {/* Section Header */}
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10">
             <div>
-              <span className="inline-flex items-center gap-2 text-[11px] font-extrabold tracking-[0.15em] uppercase text-slate-500 mb-3">
+              <span className="inline-flex items-center gap-2 text-[11px] font-extrabold tracking-[0.15em] uppercase text-slate-600 mb-3">
                 {hasOffers ? "Special prices" : "Our products"}
               </span>
               <h2 className="text-3xl md:text-4xl lg:text-5xl font-extrabold tracking-tight leading-none text-slate-950">
@@ -427,7 +426,7 @@ export default function StorefrontHomePage() {
                 )}
 
                 <div className="relative z-10 max-w-[480px]">
-                  <span className="text-white/50 text-[11px] font-extrabold uppercase tracking-widest block mb-4">
+                  <span className="text-white/70 text-[11px] font-extrabold uppercase tracking-widest block mb-4">
                     {mainDeal.category}
                   </span>
                   <h3 className="text-4xl md:text-5xl lg:text-[54px] font-bold tracking-tight text-white leading-[0.95] mb-4">
@@ -440,18 +439,18 @@ export default function StorefrontHomePage() {
                     {mainDeal.discount?.isActive ? (
                       <>
                         <strong className="text-3xl font-black text-white">
-                          {currency} {mainDeal.discount.discountedPrice.toLocaleString()}
+                          {rupees(mainDeal.discount.discountedPrice)}
                         </strong>
-                        <del className="text-white/40 text-base font-semibold">
-                          {currency} {mainDeal.price.toLocaleString()}
+                        <del className="text-white/70 text-base font-semibold">
+                          {rupees(mainDeal.price)}
                         </del>
                         <span className="text-emerald-400 text-[11px] font-black uppercase tracking-wider bg-emerald-400/10 px-2 py-1 rounded-md">
-                          Save {currency} {(mainDeal.price - mainDeal.discount.discountedPrice).toLocaleString()}
+                          Save {rupees(mainDeal.price - mainDeal.discount.discountedPrice)}
                         </span>
                       </>
                     ) : (
                       <strong className="text-3xl font-black text-white">
-                        {currency} {mainDeal.price.toLocaleString()}
+                        {rupees(mainDeal.price)}
                       </strong>
                     )}
                   </div>
@@ -472,7 +471,7 @@ export default function StorefrontHomePage() {
                     disabled={mainDeal.stock <= 0}
                     className="bg-white hover:bg-slate-100 disabled:opacity-50 disabled:hover:bg-white text-slate-950 px-6 py-4 rounded-full font-extrabold text-sm inline-flex items-center gap-2.5 transition-transform hover:-translate-y-1 shadow-xl shadow-white/5"
                   >
-                    {mainDeal.stock <= 0 ? "Out of stock" : isAdded ? "Added" : "Add to bag"}
+                    {mainDeal.stock <= 0 ? "Out of stock" : isAdded ? "Added" : "Add to cart"}
                     <ShoppingBag strokeWidth={2.5} className="w-4 h-4" />
                   </button>
                 </div>
@@ -499,7 +498,7 @@ export default function StorefrontHomePage() {
                   className="bg-white border border-slate-200/70 rounded-[28px] p-6 lg:p-8 flex items-center relative overflow-hidden shadow-sm hover:shadow-md hover:border-slate-300 transition-all group cursor-pointer"
                 >
                   <div className="flex-1 relative z-10 pr-28">
-                    <span className="text-slate-400 text-[10px] font-extrabold uppercase tracking-widest block mb-2 line-clamp-1">
+                    <span className="text-slate-500 text-[11px] font-extrabold uppercase tracking-widest block mb-2 line-clamp-1">
                       {sideDeal.category}
                     </span>
                     <h3 className="text-2xl font-bold tracking-tight text-slate-900 mb-3 line-clamp-2">
@@ -510,26 +509,26 @@ export default function StorefrontHomePage() {
                       {sideDeal.discount?.isActive ? (
                         <>
                           <strong className="text-xl font-black text-slate-900">
-                            {currency} {sideDeal.discount.discountedPrice.toLocaleString()}
+                            {rupees(sideDeal.discount.discountedPrice)}
                           </strong>
-                          <del className="text-slate-400 text-sm font-semibold">
-                            {currency} {sideDeal.price.toLocaleString()}
+                          <del className="text-slate-500 text-sm font-semibold">
+                            {rupees(sideDeal.price)}
                           </del>
                         </>
                       ) : (
                         <strong className="text-xl font-black text-slate-900">
-                          {currency} {sideDeal.price.toLocaleString()}
+                          {rupees(sideDeal.price)}
                         </strong>
                       )}
                     </div>
 
                     {sideDeal.stock <= 10 && sideDeal.stock > 0 && (
-                      <span className="text-amber-500 font-bold text-[10px] uppercase tracking-wider block mt-2">
+                      <span className="text-amber-700 font-bold text-[11px] uppercase tracking-wider block mt-2">
                         Low stock
                       </span>
                     )}
                     {sideDeal.stock <= 0 && (
-                      <span className="text-red-500 font-bold text-[10px] uppercase tracking-wider block mt-2">
+                      <span className="text-red-600 font-bold text-[11px] uppercase tracking-wider block mt-2">
                         Out of stock
                       </span>
                     )}

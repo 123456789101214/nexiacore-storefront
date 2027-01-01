@@ -9,6 +9,7 @@ import { useShop } from "@/hooks/useStorefront";
 import { OrderStatusTimeline } from "@/components/storefront/OrderStatusTimeline";
 import { ApiError } from "@/lib/api/client";
 import type { ShippingDetails } from "@/types/checkout";
+import { rupees, showDateTime } from "@/lib/shop";
 
 export default function OrderTrackPage() {
   const params = useParams();
@@ -75,9 +76,7 @@ export default function OrderTrackPage() {
   const itemSubtotal = order.items.reduce((acc, item) => acc + item.subTotal, 0);
   const deliveryFee = order.totalAmount - itemSubtotal;
   
-  const createdDate = new Date(order.createdAt).toLocaleDateString('en-US', {
-    month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit'
-  });
+  const createdDate = showDateTime(order.createdAt);
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-12 sm:px-6 lg:px-8 w-full flex-1">
@@ -149,7 +148,7 @@ export default function OrderTrackPage() {
               <div key={item.productId} className="flex items-start justify-between gap-4">
                 <div className="flex gap-4">
                   {/* Fallback image placeholder because `OrderItemView` contract lacks an image field */}
-                  <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-lg bg-gray-50 border border-gray-100 text-gray-400 font-medium">
+                  <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-lg bg-gray-50 border border-gray-100 text-gray-600 font-medium">
                     {item.name.charAt(0)}
                   </div>
                   <div className="flex flex-col">
@@ -157,7 +156,7 @@ export default function OrderTrackPage() {
                     <span className="text-xs text-gray-500 mt-1">Qty: {item.quantity}</span>
                   </div>
                 </div>
-                <span className="text-sm font-bold text-gray-900 shrink-0">Rs. {item.price.toFixed(2)}</span>
+                <span className="text-sm font-bold text-gray-900 shrink-0">{rupees(item.price)}</span>
               </div>
             ))}
           </div>
@@ -165,17 +164,17 @@ export default function OrderTrackPage() {
           <div className="space-y-3 pt-6 border-t border-gray-100 text-sm">
             <div className="flex justify-between text-gray-600">
               <span>Subtotal</span>
-              <span className="font-medium text-gray-900">Rs. {itemSubtotal.toFixed(2)}</span>
+              <span className="font-medium text-gray-900">{rupees(itemSubtotal)}</span>
             </div>
             <div className="flex justify-between text-gray-600">
               <span>Delivery {order.deliveryMethod === 'pickup' ? '(Pickup)' : ''}</span>
               <span className="font-medium text-gray-900">
-                {deliveryFee === 0 ? "Free" : `Rs. ${deliveryFee.toFixed(2)}`}
+                {deliveryFee === 0 ? "Free" : rupees(deliveryFee)}
               </span>
             </div>
             <div className="flex justify-between pt-4 border-t border-gray-100 text-lg font-bold text-gray-900">
               <span>Total</span>
-              <span>Rs. {order.totalAmount.toFixed(2)}</span>
+              <span>{rupees(order.totalAmount)}</span>
             </div>
           </div>
         </div>

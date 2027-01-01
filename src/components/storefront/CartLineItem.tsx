@@ -4,6 +4,7 @@
 import { ProductImage } from "@/components/storefront/ProductImage";
 import { Trash2, Plus, Minus, AlertCircle } from "lucide-react";
 import { MAX_QUANTITY } from "@/store/useCartStore";
+import { rupees } from "@/lib/shop";
 
 export interface CartItem {
   productSlug: string;
@@ -60,8 +61,8 @@ export function CartLineItem({
             {!readonly && onRemove && (
               <button
                 onClick={() => onRemove(item.productSlug)}
-                className="text-gray-400 hover:text-red-500 transition-colors p-1 -mr-1 shrink-0"
-                aria-label="Remove item"
+                className="text-gray-500 hover:text-red-600 transition-colors p-1 -mr-1 shrink-0"
+                aria-label={`Remove ${item.name}`}
               >
                 <Trash2 className="h-4 w-4" />
               </button>
@@ -74,7 +75,7 @@ export function CartLineItem({
                 stockError ? "text-red-700" : "text-gray-900"
               }`}
             >
-              Rs. {item.price.toFixed(2)}
+              {rupees(item.price)}
             </div>
 
             {readonly ? (
@@ -96,7 +97,7 @@ export function CartLineItem({
                   }
                   className="flex h-7 w-7 items-center justify-center text-gray-500 hover:text-gray-900 transition-colors rounded-l-full disabled:opacity-50"
                   disabled={item.quantity <= 1}
-                  aria-label="Reduce quantity"
+                  aria-label={`Reduce quantity of ${item.name}`}
                 >
                   <Minus className="h-3 w-3" />
                 </button>
@@ -112,7 +113,7 @@ export function CartLineItem({
                   }
                   className="flex h-7 w-7 items-center justify-center text-gray-500 hover:text-gray-900 transition-colors rounded-r-full disabled:opacity-50"
                   disabled={item.quantity >= MAX_QUANTITY}
-                  aria-label="Increase quantity"
+                  aria-label={`Increase quantity of ${item.name}`}
                 >
                   <Plus className="h-3 w-3" />
                 </button>

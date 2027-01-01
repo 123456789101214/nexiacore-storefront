@@ -2,7 +2,7 @@
 
 import { useState, useEffect, type FormEvent } from "react";
 import Link from "next/link";
-import { useParams, usePathname, useRouter } from "next/navigation";
+import { useParams, usePathname, useRouter, useSearchParams } from "next/navigation";
 import { 
   Search, 
   ShoppingBag, 
@@ -23,6 +23,7 @@ export function StoreFrontHeader() {
   const shopSlug = params.shopSlug as string;
   const pathname = usePathname();
   const router = useRouter();
+  const searchWords = useSearchParams().get("search") ?? "";
   
   const { data: shop, isLoading: shopLoading } = useShop(shopSlug);
   const { data: categories } = useCategories(shopSlug);
@@ -111,12 +112,12 @@ export function StoreFrontHeader() {
             <Link 
               href={`/${shopSlug}`} 
               aria-label={`${shop?.name || 'Shop'} home`} 
-              className="group flex items-center gap-[12px] rounded-md text-[18px] font-[950] uppercase tracking-[0.18em] text-[#0b0d12] focus-visible:outline-2 focus-visible:outline-[#5a5cf6] focus-visible:outline-offset-3"
+              className="group flex min-w-0 items-center gap-[10px] rounded-md text-[15px] font-[950] leading-tight text-[#0b0d12] sm:gap-[12px] sm:text-[18px] sm:uppercase sm:tracking-[0.18em] focus-visible:outline-2 focus-visible:outline-[#5a5cf6] focus-visible:outline-offset-3"
             >
-              <span className="flex h-[34px] w-[34px] items-center justify-center rounded-[10px] bg-[#0b0d12] text-[15px] text-white shadow-[inset_0_-1px_0_rgba(255,255,255,0.15)] transition-transform duration-200 ease-[cubic-bezier(0.2,0.8,0.2,1)] group-hover:scale-105">
+              <span className="hidden h-[34px] w-[34px] shrink-0 items-center min-[360px]:flex justify-center rounded-[10px] bg-[#0b0d12] text-[15px] text-white shadow-[inset_0_-1px_0_rgba(255,255,255,0.15)] transition-transform duration-200 ease-[cubic-bezier(0.2,0.8,0.2,1)] group-hover:scale-105">
                 {shopLoading ? "N" : (shop?.name.charAt(0).toUpperCase() || "N")}
               </span>
-              <span className="hidden sm:block mt-0.5">{shop?.name || "Store"}</span>
+              <span className="mt-0.5 line-clamp-2 min-w-0 [overflow-wrap:anywhere] lg:max-w-[260px]">{shop?.name || "Store"}</span>
             </Link>
 
             {/* Desktop Links */}
@@ -131,6 +132,8 @@ export function StoreFrontHeader() {
               <input 
                 type="search" 
                 name="search"
+                key={searchWords}
+                defaultValue={searchWords}
                 aria-label="Search products"
                 placeholder="Search products..." 
                 maxLength={80}
@@ -157,11 +160,11 @@ export function StoreFrontHeader() {
 
               <button 
                 onClick={() => setIsCartDrawerOpen(true)}
-                aria-label="Shopping bag"
+                aria-label={`Cart, ${mounted ? cartCount : 0} items`}
                 className="flex h-[46px] items-center gap-[10px] rounded-full border border-[#0b0d12]/[0.09] bg-white px-4 text-[#0b0d12] transition-all duration-200 ease-[cubic-bezier(0.2,0.8,0.2,1)] hover:-translate-y-0.5 hover:shadow-[0_8px_24px_rgba(11,13,18,0.06)] focus-visible:outline-2 focus-visible:outline-[#5a5cf6] focus-visible:outline-offset-3"
               >
                 <ShoppingBag className="h-[22px] w-[22px]" strokeWidth={2} />
-                <span className="hidden sm:block text-[14px] font-[900]">Bag</span>
+                <span className="hidden sm:block text-[14px] font-[900]">Cart</span>
                 <b className="flex h-[22px] min-w-[22px] items-center justify-center rounded-full bg-[#5a5cf6] text-[12px] font-bold text-white px-1">
                   {mounted ? cartCount : 0}
                 </b>

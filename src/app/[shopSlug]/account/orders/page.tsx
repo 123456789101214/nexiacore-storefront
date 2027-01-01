@@ -8,6 +8,7 @@ import { useMyOrders } from "@/hooks/useOrderTracking";
 import { useCustomerLogout } from "@/hooks/useCustomerAuth";
 import { OrderStatusTimeline } from "@/components/storefront/OrderStatusTimeline";
 import { ApiError } from "@/lib/api/client";
+import { rupees, showDate } from "@/lib/shop";
 
 export default function OrderHistoryPage() {
   const params = useParams();
@@ -95,9 +96,7 @@ export default function OrderHistoryPage() {
           {orders.map((order) => {
             const itemSubtotal = order.items.reduce((acc, item) => acc + item.subTotal, 0);
             const deliveryFee = order.totalAmount - itemSubtotal;
-            const createdDate = new Date(order.createdAt).toLocaleDateString('en-US', {
-              month: 'short', day: 'numeric', year: 'numeric'
-            });
+            const createdDate = showDate(order.createdAt);
 
             return (
               <div key={order.billNumber} className="bg-white rounded-3xl border border-gray-200 shadow-sm overflow-hidden flex flex-col">
@@ -115,7 +114,7 @@ export default function OrderHistoryPage() {
                     </div>
                     <div>
                       <p className="text-xs font-semibold uppercase tracking-wider text-gray-500 mb-0.5">Total Amount</p>
-                      <p className="text-sm font-bold text-gray-900">Rs. {order.totalAmount.toFixed(2)}</p>
+                      <p className="text-sm font-bold text-gray-900">{rupees(order.totalAmount)}</p>
                     </div>
                   </div>
                   

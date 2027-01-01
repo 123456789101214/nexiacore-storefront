@@ -7,7 +7,7 @@ import Link from "next/link";
 import { ChevronRight, ShoppingCart, Truck, Banknote, Phone, Plus, Minus, PackageX } from "lucide-react";
 import { useProduct, useProducts, useShop } from "@/hooks/useStorefront";
 import { MAX_QUANTITY, useCart } from "@/store/useCartStore";
-import { describeDelivery } from "@/lib/shop";
+import { describeDelivery, rupees } from "@/lib/shop";
 import { ProductCard } from "@/components/storefront/ProductCard";
 
 export default function ProductDetailPage() {
@@ -144,9 +144,9 @@ export default function ProductDetailPage() {
             {isOutOfStock ? (
               <><span className="h-2 w-2 rounded-full bg-red-500" /><span className="text-sm font-semibold text-red-600">Out of Stock</span></>
             ) : isLowStock ? (
-              <><span className="h-2 w-2 rounded-full bg-orange-500" /><span className="text-sm font-semibold text-orange-600">Low Stock (Only {product.stock} left)</span></>
+              <><span className="h-2 w-2 rounded-full bg-orange-500" /><span className="text-sm font-semibold text-orange-700">Low Stock (Only {product.stock} left)</span></>
             ) : (
-              <><span className="h-2 w-2 rounded-full bg-green-500" /><span className="text-sm font-semibold text-green-600">In Stock</span></>
+              <><span className="h-2 w-2 rounded-full bg-green-500" /><span className="text-sm font-semibold text-green-700">In Stock</span></>
             )}
           </div>
 
@@ -155,13 +155,13 @@ export default function ProductDetailPage() {
           {/* Price Block */}
           <div className="mb-8">
             {product.discount.isActive ? (
-              <div className="flex items-baseline gap-3">
-                <span className="text-3xl font-bold text-gray-900">Rs. {product.discount.discountedPrice.toFixed(2)}</span>
-                <span className="text-lg text-gray-500 line-through">Rs. {product.price.toFixed(2)}</span>
+              <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                <span className="text-3xl font-bold text-gray-900">{rupees(product.discount.discountedPrice)}</span>
+                <span className="text-lg text-gray-500 line-through">{rupees(product.price)}</span>
                 <span className="rounded bg-red-100 px-2 py-1 text-xs font-bold text-red-700">-{product.discount.percentage}%</span>
               </div>
             ) : (
-              <span className="text-3xl font-bold text-gray-900">Rs. {product.price.toFixed(2)}</span>
+              <span className="text-3xl font-bold text-gray-900">{rupees(product.price)}</span>
             )}
             <p className="text-sm text-gray-500 mt-2">Unit: {product.unit}</p>
           </div>
@@ -171,9 +171,11 @@ export default function ProductDetailPage() {
             <div className="flex flex-col sm:flex-row gap-4 sm:items-end">
               
               <div className="w-full sm:w-1/3">
-                <label className="block text-sm font-semibold text-gray-900 mb-3">Quantity</label>
+                <p className="text-sm font-semibold text-gray-900 mb-3">Quantity</p>
                 <div className="flex h-14 items-center justify-between rounded-xl border border-gray-200 bg-white px-2">
                   <button
+                    type="button"
+                    aria-label="Reduce quantity"
                     onClick={() => handleQuantityChange('decrease')}
                     disabled={quantity <= 1 || isOutOfStock}
                     className="flex h-10 w-10 items-center justify-center text-gray-500 hover:bg-gray-50 hover:text-gray-900 transition-colors rounded-lg disabled:opacity-50"
@@ -182,6 +184,8 @@ export default function ProductDetailPage() {
                   </button>
                   <span className="text-base font-bold text-gray-900 w-12 text-center">{quantity}</span>
                   <button
+                    type="button"
+                    aria-label="Increase quantity"
                     onClick={() => handleQuantityChange('increase')}
                     disabled={quantity >= maxQuantity || isOutOfStock}
                     className="flex h-10 w-10 items-center justify-center text-gray-500 hover:bg-gray-50 hover:text-gray-900 transition-colors rounded-lg disabled:opacity-50"
@@ -194,7 +198,7 @@ export default function ProductDetailPage() {
               <button
                 onClick={handleAddToCart}
                 disabled={isOutOfStock || isAdding}
-                className="flex h-14 flex-1 items-center justify-center gap-2 rounded-xl bg-blue-600 px-8 text-base font-bold text-white shadow-md hover:bg-blue-700 transition-all active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed disabled:active:scale-100"
+                className="flex h-14 w-full shrink-0 items-center justify-center gap-2 rounded-xl bg-blue-600 sm:w-auto sm:flex-1 sm:shrink px-8 text-base font-bold text-white shadow-md hover:bg-blue-700 transition-all active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed disabled:active:scale-100"
               >
                 {isAdding ? (
                   "Added to Cart!"

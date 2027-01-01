@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ShoppingBag } from "lucide-react";
 import type { Product } from "@/types/storefront";
 import { useCart } from "@/store/useCartStore";
+import { rupees } from "@/lib/shop";
 
 interface ProductCardProps {
   product: Product;
@@ -18,7 +19,7 @@ export function ProductCard({ product, shopSlug }: ProductCardProps) {
   const isLowStock = product.stock > 0 && product.stock <= 10;
   const isDiscounted = product.discount?.isActive;
 
-  const handleAddToBag = (e: React.MouseEvent) => {
+  const handleAddToCart = (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
     
@@ -44,15 +45,15 @@ export function ProductCard({ product, shopSlug }: ProductCardProps) {
         {/* Real-data Badges */}
         <div className="absolute top-2.5 left-2.5 z-10 flex flex-col gap-1.5 items-start">
           {isOutOfStock ? (
-            <span className="px-2.5 py-1.5 rounded-full text-[9px] font-extrabold tracking-wider bg-white/95 backdrop-blur-sm text-red-600 shadow-sm">
+            <span className="px-2.5 py-1.5 rounded-full text-[11px] font-extrabold tracking-wider bg-white/95 backdrop-blur-sm text-red-600 shadow-sm">
               OUT OF STOCK
             </span>
           ) : isLowStock ? (
-            <span className="px-2.5 py-1.5 rounded-full text-[9px] font-extrabold tracking-wider bg-white/95 backdrop-blur-sm text-amber-600 shadow-sm">
+            <span className="px-2.5 py-1.5 rounded-full text-[11px] font-extrabold tracking-wider bg-white/95 backdrop-blur-sm text-amber-700 shadow-sm">
               LOW STOCK
             </span>
           ) : isDiscounted ? (
-            <span className="px-2.5 py-1.5 rounded-full text-[9px] font-extrabold tracking-wider bg-white/95 backdrop-blur-sm text-gray-900 shadow-sm">
+            <span className="px-2.5 py-1.5 rounded-full text-[11px] font-extrabold tracking-wider bg-white/95 backdrop-blur-sm text-gray-900 shadow-sm">
               -{product.discount.percentage}%
             </span>
           ) : null}
@@ -68,40 +69,40 @@ export function ProductCard({ product, shopSlug }: ProductCardProps) {
 
       {/* Info Area */}
       <div className="flex flex-col flex-grow px-1.5 pb-1">
-        <span className="text-[10px] font-bold tracking-[0.15em] text-gray-500 uppercase mb-1">
+        <span className="text-[11px] font-bold tracking-[0.12em] text-gray-500 uppercase mb-1">
           {product.category}
         </span>
         <h3 className="text-sm sm:text-[15px] font-bold text-gray-900 leading-snug line-clamp-2 mb-3">
           {product.name}
         </h3>
 
-        {/* Footer: Price and Add to Bag locked to a single horizontal row */}
+        {/* Footer: Price and Add to cart locked to a single horizontal row */}
         <div className="mt-auto pt-2 flex items-end justify-between gap-2">
           <div className="flex flex-col">
             {isDiscounted ? (
               <>
                 <span className="text-base sm:text-[17px] font-extrabold text-gray-900 leading-none tracking-tight">
-                  Rs. {product.discount.discountedPrice.toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                  {rupees(product.discount.discountedPrice)}
                 </span>
-                <span className="text-[11px] font-bold text-gray-400 line-through mt-0.5">
-                  Rs. {product.price.toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                <span className="text-[11px] font-bold text-gray-500 line-through mt-0.5">
+                  {rupees(product.price)}
                 </span>
               </>
             ) : (
               <span className="text-base sm:text-[17px] font-extrabold text-gray-900 leading-none tracking-tight">
-                Rs. {product.price.toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                {rupees(product.price)}
               </span>
             )}
           </div>
 
           <button
-            onClick={handleAddToBag}
+            onClick={handleAddToCart}
             disabled={isOutOfStock}
             className="shrink-0 grid place-items-center h-9 w-9 sm:h-auto sm:w-auto rounded-xl bg-gray-50 border border-gray-200/80 sm:px-3.5 sm:py-2 text-[11px] font-bold text-gray-900 transition-all duration-200 hover:bg-gray-900 hover:text-white hover:border-gray-900 disabled:opacity-40 disabled:pointer-events-none active:scale-95"
-            aria-label="Add to bag"
+            aria-label={`${isOutOfStock ? "Sold out" : "Add to cart"}: ${product.name}`}
           >
             <ShoppingBag className="h-4 w-4 sm:hidden" />
-            <span className="hidden sm:inline">{isOutOfStock ? "Sold out" : "Add to bag"}</span>
+            <span className="hidden sm:inline">{isOutOfStock ? "Sold out" : "Add to cart"}</span>
           </button>
         </div>
       </div>

@@ -2,6 +2,7 @@
 
 import { Check, Package, Truck, Home, Clock } from "lucide-react";
 import type { OrderStatus, DeliveryStatus } from "@/types/checkout";
+import { showDateTime } from "@/lib/shop";
 
 interface OrderStatusTimelineProps {
   status: OrderStatus;
@@ -17,7 +18,7 @@ export function OrderStatusTimeline({ status, deliveryStatus, createdAt }: Order
   const isOut = deliveryStatus === "out_for_delivery" || deliveryStatus === "delivered" || status === "shipped";
   const isDelivered = deliveryStatus === "delivered";
 
-  const dateStr = new Date(createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' });
+  const dateStr = showDateTime(createdAt);
 
   if (isCancelled) {
     return (
@@ -48,7 +49,7 @@ export function OrderStatusTimeline({ status, deliveryStatus, createdAt }: Order
           <div className={`flex h-12 w-12 items-center justify-center rounded-full border-4 border-white transition-colors ${isProcessing ? 'bg-blue-600 text-white' : 'bg-gray-100 text-gray-400'}`}>
              <Package className="h-5 w-5" />
           </div>
-          <span className={`mt-3 text-sm font-bold ${isProcessing ? 'text-gray-900' : 'text-gray-400'}`}>Processing</span>
+          <span className={`mt-3 text-sm font-bold ${isProcessing ? 'text-gray-900' : 'text-gray-500'}`}>Processing</span>
           <span className="text-xs text-gray-500">{isProcessing ? "Active" : "Pending"}</span>
         </div>
 
@@ -56,7 +57,7 @@ export function OrderStatusTimeline({ status, deliveryStatus, createdAt }: Order
           <div className={`flex h-12 w-12 items-center justify-center rounded-full border-4 border-white transition-colors ${isOut ? 'bg-blue-600 text-white' : 'bg-gray-100 text-gray-400'}`}>
              <Truck className="h-5 w-5" />
           </div>
-          <span className={`mt-3 text-sm font-bold ${isOut ? 'text-gray-900' : 'text-gray-400'}`}>Out for Delivery</span>
+          <span className={`mt-3 text-sm font-bold ${isOut ? 'text-gray-900' : 'text-gray-500'}`}>Out for Delivery</span>
           <span className="text-xs text-gray-500">{isOut ? "On the way" : "Pending"}</span>
         </div>
 
@@ -64,7 +65,7 @@ export function OrderStatusTimeline({ status, deliveryStatus, createdAt }: Order
           <div className={`flex h-12 w-12 items-center justify-center rounded-full border-4 border-white transition-colors ${isDelivered ? 'bg-green-500 text-white' : 'bg-gray-100 text-gray-400'}`}>
              <Home className="h-5 w-5" />
           </div>
-          <span className={`mt-3 text-sm font-bold ${isDelivered ? 'text-gray-900' : 'text-gray-400'}`}>Delivered</span>
+          <span className={`mt-3 text-sm font-bold ${isDelivered ? 'text-gray-900' : 'text-gray-500'}`}>Delivered</span>
           <span className="text-xs text-gray-500">{isDelivered ? "Complete" : "Pending"}</span>
         </div>
       </div>

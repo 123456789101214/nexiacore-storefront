@@ -1,6 +1,5 @@
 "use client";
 
-import { useState, useEffect } from "react";
 import { useParams, useSearchParams, useRouter, usePathname } from "next/navigation";
 import Link from "next/link";
 import { Search, ChevronLeft, ChevronRight } from "lucide-react";
@@ -19,14 +18,6 @@ export default function CatalogListPage() {
   const activeSearch = searchParams.get("search") || "";
   const currentPage = Number(searchParams.get("page")) || 1;
   const limit = 16;
-
-  // Local state for the search input to allow typing before submitting
-  const [searchInput, setSearchInput] = useState(activeSearch);
-
-  // Sync local search input if URL changes (e.g., clearing via back button)
-  useEffect(() => {
-    setSearchInput(activeSearch);
-  }, [activeSearch]);
 
   const { data: shop, isLoading: shopLoading } = useShop(shopSlug);
   const { data: categories, isLoading: categoriesLoading } = useCategories(shopSlug);
@@ -55,11 +46,6 @@ export default function CatalogListPage() {
     router.push(`${pathname}?${newParams.toString()}`);
   };
 
-  const handleSearchSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    updateQueryParams({ search: searchInput, page: 1 }); // Reset to page 1 on new search
-  };
-
   if (!shopLoading && !shop) {
     return (
       <div className="flex flex-1 flex-col items-center justify-center p-8 text-center">
@@ -84,11 +70,10 @@ export default function CatalogListPage() {
         </h1>
       </div>
 
-      {/* Toolbar: Categories & Search */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-8">
-        
+      {/* Categories. The search box is in the header. */}
+      <div className="mb-8">
         {/* Category Pills */}
-        <div className="flex items-center gap-2 overflow-x-auto pb-2 -mb-2 lg:pb-0 lg:mb-0 no-scrollbar">
+        <div className="flex items-center gap-2 overflow-x-auto no-scrollbar">
           <button
             onClick={() => updateQueryParams({ category: null, page: 1 })}
             className={`whitespace-nowrap rounded-full px-4 py-2 text-sm font-medium transition-colors ${
@@ -121,35 +106,31 @@ export default function CatalogListPage() {
           )}
         </div>
 
-        {/* Search Bar */}
-        <form onSubmit={handleSearchSubmit} className="relative w-full lg:max-w-xs shrink-0">
-          <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3">
-            <Search className="h-4 w-4 text-gray-400" />
-          </div>
-          <input
-            type="search"
-            value={searchInput}
-            onChange={(e) => setSearchInput(e.target.value)}
-            placeholder="Search products..."
-            className="block w-full rounded-lg border border-gray-200 py-2.5 pl-10 pr-4 text-sm focus:border-blue-600 focus:outline-none focus:ring-1 focus:ring-blue-600"
-          />
-        </form>
       </div>
 
       {/* Results Meta info */}
       {!productsLoading && productsData && (
-        <div className="mb-6 flex items-center justify-between text-sm text-gray-500">
+        <div className="mb-6 flex items-center justify-between gap-4 text-sm text-gray-500">
           <p>
             Showing {productsData.products.length > 0 ? (currentPage - 1) * limit + 1 : 0}–
             {Math.min(currentPage * limit, productsData.pagination.total)} of {productsData.pagination.total} products
           </p>
+          {activeSearch && productsData.products.length > 0 && (
+            <button
+              type="button"
+              onClick={() => updateQueryParams({ search: null, page: 1 })}
+              className="min-h-11 shrink-0 px-2 font-medium text-blue-600 hover:underline"
+            >
+              Clear search
+            </button>
+          )}
         </div>
       )}
 
       {/* Product Grid */}
       {productsError ? (
         <div className="flex flex-1 flex-col items-center justify-center py-12 text-center">
-          <p className="text-red-500">Failed to load products. Please try again.</p>
+          <p className="text-red-600">Could not load the products. Please try again.</p>
         </div>
       ) : productsLoading ? (
         <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 lg:gap-6">
@@ -170,7 +151,7 @@ export default function CatalogListPage() {
           <p className="mt-1 text-gray-500">Try adjusting your category or search terms.</p>
           {(activeCategory || activeSearch) && (
             <button 
-              onClick={() => { setSearchInput(""); updateQueryParams({ category: null, search: null, page: 1 }); }}
+              onClick={() => updateQueryParams({ category: null, search: null, page: 1 })}
               className="mt-6 font-medium text-blue-600 hover:underline"
             >
               Clear all filters
@@ -189,9 +170,11 @@ export default function CatalogListPage() {
       {!productsLoading && productsData && productsData.pagination.totalPages > 1 && (
         <div className="mt-12 flex items-center justify-center gap-2 border-t border-gray-100 pt-8">
           <button
+            type="button"
+            aria-label="Previous page"
             onClick={() => updateQueryParams({ page: currentPage - 1 })}
             disabled={currentPage === 1}
-            className="flex h-10 w-10 items-center justify-center rounded-lg border border-gray-200 text-gray-500 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
+            className="flex h-11 w-11 items-center justify-center rounded-lg border border-gray-200 text-gray-500 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
           >
             <ChevronLeft className="h-5 w-5" />
           </button>
@@ -204,8 +187,10 @@ export default function CatalogListPage() {
               return (
                 <button
                   key={page}
+                  aria-label={`Page ${page}`}
+                  aria-current={isCurrent ? "page" : undefined}
                   onClick={() => updateQueryParams({ page })}
-                  className={`flex h-10 w-10 items-center justify-center rounded-lg text-sm font-medium transition-colors ${
+                  className={`flex h-11 w-11 items-center justify-center rounded-lg text-sm font-medium transition-colors ${
                     isCurrent 
                       ? "bg-blue-600 text-white shadow" 
                       : "border border-gray-200 text-gray-600 hover:bg-gray-50"
@@ -221,9 +206,11 @@ export default function CatalogListPage() {
           </span>
 
           <button
+            type="button"
+            aria-label="Next page"
             onClick={() => updateQueryParams({ page: currentPage + 1 })}
             disabled={currentPage === productsData.pagination.totalPages}
-            className="flex h-10 w-10 items-center justify-center rounded-lg border border-gray-200 text-gray-500 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
+            className="flex h-11 w-11 items-center justify-center rounded-lg border border-gray-200 text-gray-500 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
           >
             <ChevronRight className="h-5 w-5" />
           </button>

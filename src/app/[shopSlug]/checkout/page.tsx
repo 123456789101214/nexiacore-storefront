@@ -11,7 +11,7 @@ import { orderKeys } from "@/hooks/useOrderTracking";
 import { useCustomerSession } from "@/hooks/useCustomerAuth";
 import { storefrontKeys, useShop } from "@/hooks/useStorefront";
 import { CartLineItem } from "@/components/storefront/CartLineItem";
-import { getDeliveryFee, pricesIncludeVat } from "@/lib/shop";
+import { getDeliveryFee, pricesIncludeVat, rupees } from "@/lib/shop";
 import type { CheckoutErrorInfo, CheckoutPayload, DeliveryMethodInput, ShippingDetails } from "@/types/checkout";
 
 type FormDetails = Required<ShippingDetails>;
@@ -152,16 +152,16 @@ export default function CheckoutPage() {
               <h2 className="text-xl font-bold text-gray-900 mb-4">Contact information</h2>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="sm:col-span-2">
-                  <label htmlFor="fullName" className="block text-sm font-medium text-gray-700 mb-1">Full name <span className="text-red-500">*</span></label>
+                  <label htmlFor="fullName" className="block text-sm font-medium text-gray-700 mb-1">Full name <span className="text-red-600">*</span></label>
                   <input id="fullName" type="text" name="fullName" autoComplete="name" required maxLength={100} value={shippingDetails.fullName} onChange={handleInputChange} className="w-full rounded-lg border border-gray-300 p-3 text-sm focus:border-blue-600 focus:ring-1 focus:ring-blue-600 outline-none transition-colors" />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Email address (optional)</label>
-                  <input type="email" name="email" value={shippingDetails.email} onChange={handleInputChange} className="w-full rounded-lg border border-gray-300 p-3 text-sm focus:border-blue-600 focus:ring-1 focus:ring-blue-600 outline-none transition-colors" />
+                  <label htmlFor="email" className="block text-sm font-medium text-gray-700 mb-1">Email address (optional)</label>
+                  <input type="email" id="email" name="email" value={shippingDetails.email} onChange={handleInputChange} className="w-full rounded-lg border border-gray-300 p-3 text-sm focus:border-blue-600 focus:ring-1 focus:ring-blue-600 outline-none transition-colors" />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Phone number <span className="text-red-500">*</span></label>
-                  <input type="tel" name="phone" required value={shippingDetails.phone} onChange={handleInputChange} placeholder="+94 77 123 4567" className="w-full rounded-lg border border-gray-300 p-3 text-sm focus:border-blue-600 focus:ring-1 focus:ring-blue-600 outline-none transition-colors" />
+                  <label htmlFor="phone" className="block text-sm font-medium text-gray-700 mb-1">Phone number <span className="text-red-600">*</span></label>
+                  <input type="tel" id="phone" name="phone" required value={shippingDetails.phone} onChange={handleInputChange} placeholder="+94 77 123 4567" className="w-full rounded-lg border border-gray-300 p-3 text-sm focus:border-blue-600 focus:ring-1 focus:ring-blue-600 outline-none transition-colors" />
                 </div>
               </div>
             </section>
@@ -199,31 +199,31 @@ export default function CheckoutPage() {
                 <div className="space-y-4">
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-1">Address line 1 <span className="text-red-500">*</span></label>
-                      <input type="text" name="addressLine1" required value={shippingDetails.addressLine1} onChange={handleInputChange} className="w-full rounded-lg border border-gray-300 p-3 text-sm focus:border-blue-600 focus:ring-1 focus:ring-blue-600 outline-none" />
+                      <label htmlFor="addressLine1" className="block text-sm font-medium text-gray-700 mb-1">Address line 1 <span className="text-red-600">*</span></label>
+                      <input type="text" id="addressLine1" name="addressLine1" required value={shippingDetails.addressLine1} onChange={handleInputChange} className="w-full rounded-lg border border-gray-300 p-3 text-sm focus:border-blue-600 focus:ring-1 focus:ring-blue-600 outline-none" />
                     </div>
                     <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-1">Address line 2 (optional)</label>
-                      <input type="text" name="addressLine2" value={shippingDetails.addressLine2} onChange={handleInputChange} className="w-full rounded-lg border border-gray-300 p-3 text-sm focus:border-blue-600 focus:ring-1 focus:ring-blue-600 outline-none" />
+                      <label htmlFor="addressLine2" className="block text-sm font-medium text-gray-700 mb-1">Address line 2 (optional)</label>
+                      <input type="text" id="addressLine2" name="addressLine2" value={shippingDetails.addressLine2} onChange={handleInputChange} className="w-full rounded-lg border border-gray-300 p-3 text-sm focus:border-blue-600 focus:ring-1 focus:ring-blue-600 outline-none" />
                     </div>
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                     <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-1">City <span className="text-red-500">*</span></label>
-                      <input type="text" name="city" required value={shippingDetails.city} onChange={handleInputChange} className="w-full rounded-lg border border-gray-300 p-3 text-sm focus:border-blue-600 focus:ring-1 focus:ring-blue-600 outline-none" />
+                      <label htmlFor="city" className="block text-sm font-medium text-gray-700 mb-1">City <span className="text-red-600">*</span></label>
+                      <input type="text" id="city" name="city" required value={shippingDetails.city} onChange={handleInputChange} className="w-full rounded-lg border border-gray-300 p-3 text-sm focus:border-blue-600 focus:ring-1 focus:ring-blue-600 outline-none" />
                     </div>
                     <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-1">District <span className="text-red-500">*</span></label>
-                      <input type="text" name="district" required value={shippingDetails.district} onChange={handleInputChange} className="w-full rounded-lg border border-gray-300 p-3 text-sm focus:border-blue-600 focus:ring-1 focus:ring-blue-600 outline-none" />
+                      <label htmlFor="district" className="block text-sm font-medium text-gray-700 mb-1">District <span className="text-red-600">*</span></label>
+                      <input type="text" id="district" name="district" required value={shippingDetails.district} onChange={handleInputChange} className="w-full rounded-lg border border-gray-300 p-3 text-sm focus:border-blue-600 focus:ring-1 focus:ring-blue-600 outline-none" />
                     </div>
                     <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-1">Postal code <span className="text-red-500">*</span></label>
-                      <input type="text" name="postalCode" required value={shippingDetails.postalCode} onChange={handleInputChange} className="w-full rounded-lg border border-gray-300 p-3 text-sm focus:border-blue-600 focus:ring-1 focus:ring-blue-600 outline-none" />
+                      <label htmlFor="postalCode" className="block text-sm font-medium text-gray-700 mb-1">Postal code <span className="text-red-600">*</span></label>
+                      <input type="text" id="postalCode" name="postalCode" required value={shippingDetails.postalCode} onChange={handleInputChange} className="w-full rounded-lg border border-gray-300 p-3 text-sm focus:border-blue-600 focus:ring-1 focus:ring-blue-600 outline-none" />
                     </div>
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">Delivery instructions (optional)</label>
-                    <textarea name="instructions" rows={2} placeholder="E.g. Leave at the front door" value={shippingDetails.instructions} onChange={handleInputChange} className="w-full rounded-lg border border-gray-300 p-3 text-sm focus:border-blue-600 focus:ring-1 focus:ring-blue-600 outline-none resize-none" />
+                    <label htmlFor="instructions" className="block text-sm font-medium text-gray-700 mb-1">Delivery instructions (optional)</label>
+                    <textarea id="instructions" name="instructions" rows={2} placeholder="E.g. Leave at the front door" value={shippingDetails.instructions} onChange={handleInputChange} className="w-full rounded-lg border border-gray-300 p-3 text-sm focus:border-blue-600 focus:ring-1 focus:ring-blue-600 outline-none resize-none" />
                   </div>
                 </div>
               </section>
@@ -240,7 +240,7 @@ export default function CheckoutPage() {
                       <span className="font-semibold text-blue-900">
                         {deliveryMethod === "pickup" ? "Cash at the store" : "Cash on delivery"}
                       </span>
-                      <p className="mt-1 text-sm text-blue-700/80">
+                      <p className="mt-1 text-sm text-blue-800">
                         {deliveryMethod === "pickup" ? "Pay in cash when you collect your order." : "Pay in cash when your order is delivered."}
                       </p>
                     </div>
@@ -286,17 +286,17 @@ export default function CheckoutPage() {
             <div className="space-y-4 border-t border-gray-200 pt-6">
               <div className="flex justify-between text-sm text-gray-600">
                 <span>Subtotal</span>
-                <span className="font-medium text-gray-900">Rs. {subtotal.toFixed(2)}</span>
+                <span className="font-medium text-gray-900">{rupees(subtotal)}</span>
               </div>
               <div className="flex justify-between text-sm text-gray-600">
                 <span>Delivery {deliveryMethod === "pickup" && "(Pickup)"}</span>
                 <span className="font-medium text-gray-900">
-                  {deliveryMethod === "pickup" ? "Free" : `Rs. ${deliveryFee.toFixed(2)}`}
+                  {deliveryMethod === "pickup" || deliveryFee === 0 ? "Free" : rupees(deliveryFee)}
                 </span>
               </div>
               <div className="flex justify-between border-t border-gray-200 pt-4 text-lg font-bold text-gray-900">
                 <span>Total</span>
-                <span>Rs. {total.toFixed(2)}</span>
+                <span>{rupees(total)}</span>
               </div>
               {pricesIncludeVat(shop) && (
                 <p className="text-xs text-gray-600">Prices include VAT where it applies.</p>

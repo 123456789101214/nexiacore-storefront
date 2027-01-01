@@ -5,6 +5,7 @@ import Link from "next/link";
 import { X, Banknote, ChevronRight, ShoppingBag } from "lucide-react";
 import { useCart } from "@/store/useCartStore";
 import { CartLineItem } from "./CartLineItem";
+import { rupees } from "@/lib/shop";
 
 interface CartDrawerProps {
   isOpen: boolean;
@@ -57,8 +58,10 @@ export function CartDrawer({ isOpen, onClose, shopSlug }: CartDrawerProps) {
             Your Cart {totalItems > 0 && `(${totalItems})`}
           </h2>
           <button 
+            type="button"
+            aria-label="Close cart"
             onClick={onClose}
-            className="rounded-full p-2 -mr-2 text-gray-400 hover:text-gray-900 hover:bg-gray-100 transition-colors"
+            className="flex h-11 w-11 items-center justify-center rounded-full -mr-2 text-gray-500 hover:text-gray-900 hover:bg-gray-100 transition-colors"
           >
             <X className="h-5 w-5" />
           </button>
@@ -101,7 +104,7 @@ export function CartDrawer({ isOpen, onClose, shopSlug }: CartDrawerProps) {
           <div className="border-t bg-gray-50 px-6 py-6 shrink-0">
             <div className="mb-4 flex items-center justify-between">
               <span className="text-base font-medium text-gray-900">Subtotal</span>
-              <span className="text-lg font-bold text-gray-900">Rs. {subtotal.toFixed(2)}</span>
+              <span className="text-lg font-bold text-gray-900">{rupees(subtotal)}</span>
             </div>
             <p className="mb-6 text-xs text-gray-500">
               Any delivery fee is added at checkout
