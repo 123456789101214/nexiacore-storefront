@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, type FormEvent } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { useParams, usePathname, useRouter, useSearchParams } from "next/navigation";
 import { 
@@ -26,6 +27,11 @@ export function StoreFrontHeader() {
   const searchWords = useSearchParams().get("search") ?? "";
   
   const { data: shop, isLoading: shopLoading } = useShop(shopSlug);
+  // Every uploaded logo is at Cloudinary, which makes a small copy for the header
+  const savedLogo = (shop as (typeof shop & { logo?: string | null }) | undefined)?.logo;
+  const logo = savedLogo?.startsWith("https://res.cloudinary.com/")
+    ? savedLogo.replace("/image/upload/", "/image/upload/c_limit,w_240,h_120,q_auto/")
+    : null;
   const { data: categories } = useCategories(shopSlug);
   
   const { data: session } = useCustomerSession(shopSlug);
@@ -114,10 +120,15 @@ export function StoreFrontHeader() {
               aria-label={`${shop?.name || 'Shop'} home`} 
               className="group flex min-w-0 items-center gap-[10px] rounded-md text-[15px] font-[950] leading-tight text-[#0b0d12] sm:gap-[12px] sm:text-[18px] sm:uppercase sm:tracking-[0.18em] focus-visible:outline-2 focus-visible:outline-[#5a5cf6] focus-visible:outline-offset-3"
             >
-              <span className="hidden h-[34px] w-[34px] shrink-0 items-center min-[360px]:flex justify-center rounded-[10px] bg-[#0b0d12] text-[15px] text-white shadow-[inset_0_-1px_0_rgba(255,255,255,0.15)] transition-transform duration-200 ease-[cubic-bezier(0.2,0.8,0.2,1)] group-hover:scale-105">
-                {shopLoading ? "N" : (shop?.name.charAt(0).toUpperCase() || "N")}
-              </span>
-              <span className="mt-0.5 line-clamp-2 min-w-0 [overflow-wrap:anywhere] lg:max-w-[260px]">{shop?.name || "Store"}</span>
+              {logo ? (
+                // unoptimized: the picture is small, and it never depends on the image settings of the store
+                <Image src={logo} alt="" width={240} height={80} unoptimized className="h-[38px] w-auto max-w-[96px] shrink-0 object-contain sm:max-w-[120px]" />
+              ) : (
+                <span className="hidden h-[34px] w-[34px] shrink-0 items-center min-[360px]:flex justify-center rounded-[10px] bg-[#0b0d12] text-[15px] text-white shadow-[inset_0_-1px_0_rgba(255,255,255,0.15)] transition-transform duration-200 ease-[cubic-bezier(0.2,0.8,0.2,1)] group-hover:scale-105">
+                  {shopLoading ? "N" : (shop?.name.charAt(0).toUpperCase() || "N")}
+                </span>
+              )}
+              <span className={`mt-0.5 line-clamp-2 min-w-0 [overflow-wrap:anywhere] lg:max-w-[260px] ${logo ? "max-[359px]:hidden" : ""}`}>{shop?.name || "Store"}</span>
             </Link>
 
             {/* Desktop Links */}
